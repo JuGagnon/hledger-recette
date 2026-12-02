@@ -48,6 +48,10 @@ Les sources sont en **lecture seule** : on ne modifie jamais un relevé. Dans
 Déclarez chaque compte avec `account` : `hledger check --strict` repérera
 alors une faute de frappe dans une règle.
 
+Les noms de comptes sont libres : rien dans le code n'en dépend, sauf ceux
+que vous indiquez dans `config.json` (`compte`, `compte_tampon`,
+`comptes_exclus`, `prefixe_cartes`) et dans les règles.
+
 ## 4. Premier compte : le compte chèque (CSV)
 
 1. Téléchargez un mois en CSV. Ouvrez-le dans un éditeur de texte (pas un

@@ -1,0 +1,49 @@
+# CLAUDE.md — Personal finances (hledger)
+
+<!-- Template: copy to CLAUDE.md in your PRIVATE copy and replace the <…>. -->
+
+Plain-text personal accounting: statements (PDF/CSV) → Python parsers →
+hledger journals → `journal/main.journal` → HTML dashboard.
+Language: <English>. (Code, comments and config keys are in French; see
+docs/en/setup.md for the glossary.)
+
+## Read first
+
+1. `CHANGELOG.md`: actual state of the system, most recent entry first.
+2. `docs/en/principles.md`: before any change to a parser or a rule.
+
+## Layout
+
+- `<path to statements>/`: SOURCE statements, read-only. New statements
+  → `_INBOX/` then `python3 scripts/classer.py --import`.
+- `journal/main.journal`: account declarations and (relative) includes.
+- `imported/`: GENERATED journals. Never edit by hand: fix the parser or
+  `regles/`, then re-import.
+- `config.json`: routes, profiles, net worth (off-ledger).
+
+## Non-negotiable rules
+
+1. **`git commit` before any re-import.** `journal/imports.journal`,
+   `import_log.json` and `imported/` are committed and restored TOGETHER.
+2. **Card payments = `Equity:PaiementsCartes` on both sides.**
+   Never `Liabilities:` from the chequing account, never `Expenses:`.
+3. **Reconciliation is mandatory.** A ⚠️ at import time is never ignored.
+4. **`python3 scripts/invariants.py` after every import or re-categorization.**
+   Card balances NEVER move because of categorization; if they do, revert.
+5. **Accents**: normalize to NFC before any comparison; regexes use `[eé]`.
+6. Missing statement → documented adjustment in
+   `journal/ouvertures_ajustements.journal`, never a silent gap.
+7. End of session: update `CHANGELOG.md`, regenerate
+   `python3 scripts/tableau_de_bord.py`.
+8. <If the assistant runs in a Linux sandbox on a Mac: no git commands
+   from the sandbox.>
+
+## Business context
+
+<!-- What the assistant cannot guess. Example headings: -->
+- <Card X = work card since <date>: business expenses →
+  `Expenses:Travail:Remboursable`, reimbursed through payroll.>
+- <Personal exceptions on the work card: …>
+- <Card Y shared with <partner>: split rule, manual journal …>
+- <Investment accounts: which ones; net worth updated on day <n> of the month.>
+- <What does NOT go through the books, and why.>

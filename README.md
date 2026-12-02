@@ -1,107 +1,115 @@
 # hledger-recette
 
-**Une recette pour tenir ses finances personnelles en texte brut** : les relevés
-PDF/CSV de vos banques sont convertis par de petits parsers Python en
-journaux [hledger](https://hledger.org), contrôlés par des invariants, puis
-résumés dans un tableau de bord HTML autonome.
+🇫🇷 [Version française](README.fr.md)
 
-Ce dépôt n'est pas un logiciel clé en main, mais une **méthode** éprouvée
-sur plusieurs années de relevés réels. Il contient du code qui marche et une
-démo complète sur des données fictives, que vous adapterez à vos banques.
+**A recipe for keeping your personal finances in plain text.** PDF/CSV
+statements from your banks are converted by small Python parsers into
+[hledger](https://hledger.org) journals, checked by invariants, and
+summarized in a self-contained HTML dashboard.
+
+This repository is not turnkey software. It is a **method**, tested on
+several years of real statements. It ships working code and a complete demo
+on fictional data, which you adapt to your own banks.
+
+> **Language note.** The documentation is available in English
+> ([docs/en/](docs/en/)) and French ([docs/](docs/), the reference version).
+> The code, comments, configuration keys and demo data are in French
+> (*recette* = recipe, *relevé* = statement, *compte* = account). A glossary
+> of configuration keys is in [docs/en/setup.md](docs/en/setup.md#glossary-of-configuration-keys).
 
 ```mermaid
 flowchart LR
-    A[Relevés PDF / CSV<br/>téléchargés] -->|classer.py| B[sources/AAAA/type/institution]
-    B -->|import.py<br/>+ parsers| C[imported/*.journal<br/>un par relevé]
+    A[PDF / CSV statements<br/>downloaded] -->|classer.py| B[sources/YYYY/type/institution]
+    B -->|import.py<br/>+ parsers| C[imported/*.journal<br/>one per statement]
     C --> D[journal/main.journal]
-    M[journaux manuels<br/>ouvertures, ajustements] --> D
-    D -->|invariants.py<br/>hledger check| E{OK ?}
-    E -->|oui| F[tableau_de_bord.py] --> G[tableau_de_bord.html]
-    E -->|non| H[git restore<br/>corriger le parser]
+    M[manual journals<br/>openings, adjustments] --> D
+    D -->|invariants.py<br/>hledger check| E{OK?}
+    E -->|yes| F[tableau_de_bord.py] --> G[tableau_de_bord.html]
+    E -->|no| H[git restore<br/>fix the parser]
 ```
 
-## Pourquoi cette approche
+## Why this approach
 
-- **Vos données restent chez vous.** Pas d'agrégateur, pas de mot de passe
-  bancaire confié à un tiers : vous téléchargez vos relevés, le reste est local.
-- **Texte brut + git** : chaque changement est visible dans un diff et
-  réversible. Une erreur de catégorisation, c'est un `git restore`.
-- **Le relevé fait foi.** Chaque relevé de carte est réconcilié au cent
-  près, et son solde final est écrit comme *assertion* hledger : si les
-  livres s'écartent du relevé, `hledger check` échoue.
-- **Les journaux générés ne s'éditent jamais.** On corrige le parser ou une
-  règle, puis on réimporte. Les livres sont donc toujours reproductibles à
-  partir des relevés.
+- **Your data stays with you.** No aggregator, no bank password handed to a
+  third party: you download your statements, and everything else is local.
+- **Plain text + git.** Every change shows up in a diff and can be undone.
+  A categorization mistake is fixed with `git restore`.
+- **The statement is the authority.** Every credit card statement is
+  reconciled to the cent, and its closing balance is written as an hledger
+  *balance assertion*. If the books drift from the statement, `hledger check` fails.
+- **Generated journals are never edited by hand.** You fix the parser or a
+  rule, then re-import. The books can always be rebuilt from the statements.
 
-## Démarrage rapide (5 minutes, données fictives)
+## Quick start (5 minutes, fictional data)
 
-Prérequis : Python ≥ 3.8 et, en option, [hledger](https://hledger.org/install.html).
+Requirements: Python ≥ 3.8 and, optionally, [hledger](https://hledger.org/install.html).
 
 ```bash
-git clone <ce-dépôt> mes-finances && cd mes-finances
+git clone <this-repo> my-finances && cd my-finances
 python3 -m pip install -r requirements.txt     # pdfplumber
 cp config.example.json config.json
-python3 scripts/import.py                      # 6 relevés fictifs → 50 transactions
-python3 scripts/invariants.py                  # ✅ Tous les invariants tiennent.
+python3 scripts/import.py                      # 6 fictional statements → 50 transactions
+python3 scripts/invariants.py                  # ✅ Tous les invariants tiennent. (all invariants hold)
 python3 scripts/tableau_de_bord.py && open tableau_de_bord.html
-hledger -f journal/main.journal bal -M --depth 2   # si hledger est installé
+hledger -f journal/main.journal bal -M --depth 2   # if hledger is installed
 ```
 
-Puis :
+Then:
 
 ```bash
-python3 scripts/verifier_regles.py             # ce qui tombe encore dans Divers
-python3 exemples/generer_exemples.py --inbox   # 2 « téléchargements » mal nommés
-python3 scripts/classer.py --import            # rangés par leur contenu, puis importés
-git clean -fdX && git clean -fd exemples/      # remettre la démo à zéro
+python3 scripts/verifier_regles.py             # what still lands in Divers (uncategorized)
+python3 exemples/generer_exemples.py --inbox   # 2 badly named "downloads"
+python3 scripts/classer.py --import            # filed by their content, then imported
+git clean -fdX && git clean -fd exemples/      # reset the demo
 ```
 
-## Structure
+## Layout
 
 ```
-├── config.example.json      chemins, routes fichier → parser, profils de banques,
-│                            règles de classement, valeur nette (hors-livres)
-├── regles/categorisation.csv   motif regex → compte (la première règle gagne)
+├── config.example.json      paths, file → parser routes, bank profiles,
+│                            filing rules, net worth (off-ledger)
+├── regles/categorisation.csv   regex pattern → account (first match wins)
 ├── journal/
-│   ├── main.journal         devises, plan comptable, include
-│   ├── ouvertures_ajustements.journal   soldes d'ouverture, relevés manquants
-│   └── imports.journal      GÉNÉRÉ : un include par relevé importé
-├── imported/                GÉNÉRÉ : un .journal par relevé (ne jamais éditer)
-├── import_log.json          GÉNÉRÉ : anti-doublon (SHA-256 de chaque relevé)
+│   ├── main.journal         commodities, chart of accounts, includes
+│   ├── ouvertures_ajustements.journal   opening balances, missing statements
+│   └── imports.journal      GENERATED: one include per imported statement
+├── imported/                GENERATED: one .journal per statement (never edit)
+├── import_log.json          GENERATED: de-duplication (SHA-256 of each statement)
 ├── scripts/
-│   ├── commun.py            montants, catégorisation, écriture/lecture des journaux
-│   ├── parser_csv_banque.py export CSV de compte bancaire (piloté par profil)
-│   ├── parser_pdf_carte.py  relevé PDF de carte, regex + réconciliation + assertion
-│   ├── import.py            script maître (routage, anti-doublon, include)
-│   ├── classer.py           range _INBOX/ en reconnaissant le CONTENU des fichiers
-│   ├── invariants.py        contrôles après chaque import
-│   ├── verifier_regles.py   aide à vider Expenses:Divers
-│   └── tableau_de_bord.py   page HTML autonome
-├── exemples/                générateur + relevés fictifs (Banque Exemple, Carte Exemple)
-├── docs/                    la méthode en détail (voir ci-dessous)
-└── CLAUDE.md.example        consignes pour travailler avec un assistant IA
+│   ├── commun.py            amounts, categorization, journal writing/reading
+│   ├── parser_csv_banque.py bank account CSV export (profile-driven)
+│   ├── parser_pdf_carte.py  credit card PDF statement: regex + reconciliation + assertion
+│   ├── import.py            main script (routing, de-duplication, includes)
+│   ├── classer.py           files _INBOX/ by recognizing each file's CONTENT
+│   ├── invariants.py        checks to run after every import
+│   ├── verifier_regles.py   helps empty Expenses:Divers
+│   └── tableau_de_bord.py   self-contained HTML dashboard
+├── exemples/                generator + fictional statements (Banque Exemple, Carte Exemple)
+├── docs/                    the method in detail (French; English in docs/en/)
+└── CLAUDE.md.example        instructions for working with an AI assistant
 ```
 
-## La documentation
+## Documentation
 
-| Document | Pour |
+| Document | For |
 |---|---|
-| [docs/principes.md](docs/principes.md) | **À lire en premier.** Les règles qui évitent le double comptage et les livres faux. |
-| [docs/mise_en_place.md](docs/mise_en_place.md) | Passer de la démo à vos propres comptes, étape par étape. |
-| [docs/ecrire_un_parser.md](docs/ecrire_un_parser.md) | Profils CSV/PDF, contrat d'un parser, mise au point des regex. |
-| [docs/categorisation.md](docs/categorisation.md) | Écrire les règles, vider Divers, recatégoriser sans rien casser. |
-| [docs/routine_mensuelle.md](docs/routine_mensuelle.md) | Les 10 minutes par mois une fois tout en place. |
-| [docs/notes_institutions.md](docs/notes_institutions.md) | Pièges connus de relevés de banques canadiennes. |
-| [docs/travailler_avec_une_ia.md](docs/travailler_avec_une_ia.md) | Faire écrire parsers et règles par un assistant (Claude Code, etc.). |
+| [docs/en/principles.md](docs/en/principles.md) | **Read first.** The rules that prevent double counting and wrong books. |
+| [docs/en/setup.md](docs/en/setup.md) | Moving from the demo to your own accounts, step by step. |
+| [docs/en/writing_a_parser.md](docs/en/writing_a_parser.md) | CSV/PDF profiles, the parser contract, tuning the regexes. |
+| [docs/en/categorization.md](docs/en/categorization.md) | Writing rules, emptying Divers, re-categorizing without breaking anything. |
+| [docs/en/monthly_routine.md](docs/en/monthly_routine.md) | The 10 minutes a month once everything is in place. |
+| [docs/en/institution_notes.md](docs/en/institution_notes.md) | Known pitfalls of Canadian bank statements. |
+| [docs/en/working_with_ai.md](docs/en/working_with_ai.md) | Having an assistant (Claude Code, etc.) write parsers and rules. |
 
-## ⚠️ Vos données ne vont PAS dans ce dépôt public
+## ⚠️ Your data does NOT go in this public repository
 
-Ce dépôt est un **gabarit**. Vos vrais livres vivent dans une copie
-**privée**, sans remote public. Le `.gitignore` fourni exclut d'office relevés,
-journaux générés et `config.json`. Voir [docs/mise_en_place.md](docs/mise_en_place.md#1-créer-votre-copie-privée).
+This repository is a **template**. Your real books live in a **private**
+copy with no public remote. The provided `.gitignore` excludes statements,
+generated journals and `config.json`. See
+[docs/en/setup.md](docs/en/setup.md#1-create-your-private-copy).
 
-## Licence
+## License
 
-MIT — voir [LICENSE](LICENSE). Aucune garantie : ce n'est pas un conseil
-financier, et c'est à vous de vérifier vos chiffres (c'est précisément ce que
-la méthode vous aide à faire).
+MIT — see [LICENSE](LICENSE). No warranty: this is not financial advice,
+and checking your numbers is up to you (which is exactly what the method
+helps you do).
