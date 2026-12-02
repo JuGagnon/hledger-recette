@@ -1,0 +1,76 @@
+{
+  "_lisez_moi": "Copiez ce fichier en config.json (ignoré par git dans le dépôt public) et adaptez-le. Les chemins relatifs partent de la racine du dépôt.",
+
+  "chemins": {
+    "sources": "exemples/sources"
+  },
+
+  "sources": [
+    { "motif": "*/comptes/banqueexemple/*.csv", "parser": "parser_csv_banque", "profil": "banque_exemple_cheque" },
+    { "motif": "*/cartes/carteexemple/*.pdf",   "parser": "parser_pdf_carte",  "profil": "carte_exemple" }
+  ],
+
+  "profils": {
+    "banque_exemple_cheque": {
+      "compte": "Assets:Banque:Exemple:Cheque",
+      "devise": "CAD",
+      "encodage": "utf-8",
+      "delimiteur": ";",
+      "entete": true,
+      "format_date": "%Y-%m-%d",
+      "colonnes": { "date": "Date", "description": "Description", "retrait": "Retrait", "depot": "Dépôt" },
+      "regles": ["regles/categorisation.csv"]
+    },
+    "carte_exemple": {
+      "compte": "Liabilities:CarteCredit:Exemple",
+      "devise": "CAD",
+      "date_releve": "Date du relev[eé]\\s*:\\s*(?P<jour>\\d{2})/(?P<mois>\\d{2})/(?P<annee>\\d{4})",
+      "solde_precedent": "Solde pr[eé]c[eé]dent\\s+(?P<montant>[\\d\\s]+,\\d{2}(?:\\s?CR)?)",
+      "nouveau_solde": "Nouveau solde\\s+(?P<montant>[\\d\\s]+,\\d{2}(?:\\s?CR)?)",
+      "transaction": "^(?P<jour>\\d{2})/(?P<mois>\\d{2})\\s+(?P<description>.+?)\\s+(?P<montant>[\\d\\s]+,\\d{2}(?:\\s?CR)?)$",
+      "regles": ["regles/categorisation.csv"]
+    }
+  },
+
+  "classement": [
+    {
+      "nom": "Banque Exemple — compte chèque (CSV)",
+      "extensions": [".csv"],
+      "contient": ["Date;Description;Retrait"],
+      "date": "(?P<annee>\\d{4})-(?P<mois>\\d{2})-\\d{2}",
+      "destination": "{annee}/Comptes/BanqueExemple",
+      "nom_fichier": "cheque_{annee}-{mois}"
+    },
+    {
+      "nom": "Carte Exemple — relevé PDF",
+      "extensions": [".pdf"],
+      "contient": ["CARTE EXEMPLE", "Nouveau solde"],
+      "date": "Date du relev[eé]\\s*:\\s*\\d{2}/(?P<mois>\\d{2})/(?P<annee>\\d{4})",
+      "destination": "{annee}/Cartes/CarteExemple",
+      "nom_fichier": "releve_{annee}-{mois}"
+    }
+  ],
+
+  "invariants": {
+    "compte_tampon": "Equity:PaiementsCartes",
+    "seuil_tampon": 50,
+    "transactions_manuelles": null
+  },
+
+  "tableau_de_bord": {
+    "titre": "Finances — démo",
+    "mois": 12,
+    "debut": "2026-01",
+    "devise": "CAD",
+    "niveau_categories": 2,
+    "prefixe_cartes": "Liabilities:CarteCredit",
+    "comptes_exclus": ["Expenses:Travail:Remboursable", "Revenues:Remboursements"],
+    "inclure_mois_courant": false
+  },
+
+  "valeur_nette": [
+    { "mois": "2026-01", "valeur": 41200 },
+    { "mois": "2026-02", "valeur": 42050 },
+    { "mois": "2026-03", "valeur": 42900 }
+  ]
+}

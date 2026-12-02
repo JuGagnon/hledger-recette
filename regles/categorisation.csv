@@ -1,0 +1,67 @@
+# Règles de catégorisation — la PREMIÈRE règle qui correspond gagne.
+#
+# motif        regex Python, insensible à la casse, cherchée dans la description
+#              brute du relevé. Accents : écrivez [eé], [aà] (les relevés sont
+#              souvent sans accents, ou en NFD).
+# compte       compte hledger de contrepartie
+# description  (optionnel) description propre à écrire dans les livres
+# sens         (optionnel) sortie | entree — ne s'applique qu'à ce sens
+#
+# Ordre conseillé : 1) paiements de cartes et virements internes,
+# 2) cas spécifiques (un commerce précis), 3) règles génériques (\bHOTEL\b…).
+# Ce qui ne correspond à rien va dans Expenses:Divers / Revenues:Divers :
+# lancez scripts/verifier_regles.py pour vider Divers petit à petit.
+motif,compte,description,sens
+
+# ── 1. Paiements de cartes : compte TAMPON des deux côtés ───────────────────
+# Côté chèque (sortie d'argent) ET côté carte (crédit reçu). Jamais
+# Liabilities: directement depuis le chèque, jamais Expenses: — sinon
+# double comptage.
+^PAIEMENT CARTE EXEMPLE,Equity:PaiementsCartes,Paiement carte Exemple,sortie
+^PAIEMENT\b.*MERCI,Equity:PaiementsCartes,Paiement reçu — carte Exemple,entree
+
+# ── Virements entre vos propres comptes (épargne, placements) ───────────────
+VIREMENT.*CELI,Assets:Placements:CELI,Virement vers CELI,
+VIREMENT.*REER,Assets:Placements:REER,Virement vers REER,
+
+# ── Revenus ──────────────────────────────────────────────────────────────────
+PAIE.*EMPLOYEUR EXEMPLE,Revenues:Salaire,Paie,entree
+REMBOURSEMENT DE D[EÉ]PENSES,Revenues:Remboursements,Remboursement de dépenses,entree
+INT[EÉ]R[EÊ]TS? (CR[EÉ]DIT|GAGN),Revenues:Interets,Intérêts,entree
+REMISE EN ARGENT|CASHBACK,Revenues:Remises,Remise en argent,entree
+
+# ── Logement et services ────────────────────────────────────────────────────
+LOYER,Expenses:Logement:Loyer,Loyer,sortie
+HYDRO,Expenses:Logement:Electricite,Électricité,
+INTERNET EXEMPLE|FOURNISSEUR INTERNET,Expenses:Logement:Internet,Internet,
+MOBILE EXEMPLE,Expenses:Telecom:Mobile,Téléphone mobile,
+
+# ── Alimentation : spécifique avant générique ────────────────────────────────
+CAF[EÉ] LUNE,Expenses:Alimentation:Cafes,Café Lune,
+BISTRO DU PORT,Expenses:Alimentation:Restaurants,Bistro du Port,
+[EÉ]PICERIE DU COIN,Expenses:Alimentation:Epicerie,Épicerie du Coin,
+MARCH[EÉ] FICTIF,Expenses:Alimentation:Epicerie,Marché Fictif,
+\bIGA\b|\bMETRO\b|\bPROVIGO\b|\bMAXI\b|SUPER\s*C\b|\bCOSTCO\b,Expenses:Alimentation:Epicerie,,
+\bRESTO\b|RESTAURANT|BRASSERIE|PIZZ,Expenses:Alimentation:Restaurants,,
+
+# ── Transport ────────────────────────────────────────────────────────────────
+TRANSPORT EN COMMUN EXEMPLE,Expenses:Transport:TransportCommun,Transport en commun,
+\bUBER\b(?!.*EATS),Expenses:Transport:Taxi,,
+ESSENCE|STATION.SERVICE,Expenses:Transport:Essence,,
+
+# ── Dépenses professionnelles remboursées par l'employeur ───────────────────
+# Exclues des vues « dépenses » du tableau de bord (config.json), comme le
+# remboursement correspondant dans Revenues:Remboursements.
+CONF[EÉ]RENCE EXEMPLE,Expenses:Travail:Remboursable,Inscription conférence (remboursable),
+
+# ── Loisirs et abonnements ───────────────────────────────────────────────────
+STREAMING EXEMPLE,Expenses:Loisirs:Abonnements,Abonnement streaming,
+LIBRAIRIE,Expenses:Loisirs:Livres,,
+CIN[EÉ]MA,Expenses:Loisirs:Cinema,,
+
+# ── Santé ───────────────────────────────────────────────────────────────────
+PHARMACIE,Expenses:Sante:Pharmacie,,
+
+# ── Frais bancaires ─────────────────────────────────────────────────────────
+FRAIS (MENSUELS|DE SERVICE)|FRAIS ANNUELS,Expenses:Banque:Frais,Frais bancaires,
+INT[EÉ]R[EÊ]TS? (SUR|D[EÉ]BIT|ACHATS),Expenses:Banque:Interets,Intérêts sur carte,sortie

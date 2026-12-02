@@ -1,0 +1,16 @@
+; ============================================================
+; Ouvertures et ajustements — journal MANUEL
+; ============================================================
+; 1. Soldes d'ouverture : la veille du premier relevé importé de chaque
+;    compte, son solde d'ouverture (lu sur ce premier relevé).
+; 2. Relevé manquant : jamais un trou silencieux. Une écriture
+;    d'ajustement datée, avec en commentaire POURQUOI et D'OÙ vient le
+;    montant (solde du relevé suivant, relevé annuel, etc.).
+
+2025-12-31 Ouverture — compte chèque (solde au relevé de janvier)
+    Assets:Banque:Exemple:Cheque           3,250.00 CAD
+    Equity:Ouverture
+
+2025-12-31 Ouverture — carte Exemple (solde précédent du relevé de janvier)
+    Liabilities:CarteCredit:Exemple         -612.40 CAD
+    Equity:Ouverture

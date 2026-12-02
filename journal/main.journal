@@ -1,0 +1,62 @@
+; ============================================================
+; Journal principal
+; ============================================================
+; Déclare les devises et le plan comptable, puis inclut :
+;   - les journaux MANUELS (ouvertures, ajustements, corrections) ;
+;   - imports.journal, GÉNÉRÉ par scripts/import.py (un include par relevé).
+;
+; Les include sont RELATIFS à ce fichier : le dépôt peut être déplacé ou
+; cloné ailleurs sans rien réécrire.
+;
+; `account` déclare les comptes : avec `hledger check --strict`, une faute de
+; frappe dans une règle de catégorisation devient une erreur au lieu d'un
+; nouveau compte fantôme.
+
+commodity 1,000.00 CAD
+
+; --- Actifs ---------------------------------------------------
+account Assets:Banque:Exemple:Cheque
+account Assets:Placements:CELI
+account Assets:Placements:REER
+
+; --- Passifs --------------------------------------------------
+account Liabilities:CarteCredit:Exemple
+
+; --- Capitaux -------------------------------------------------
+account Equity:Ouverture
+; Compte TAMPON des paiements de cartes. Le chèque y verse, la carte en
+; reçoit : il revient à ~0 quand les deux relevés sont importés.
+account Equity:PaiementsCartes
+
+; --- Revenus --------------------------------------------------
+account Revenues:Salaire
+account Revenues:Remboursements
+account Revenues:Interets
+account Revenues:Remises
+account Revenues:Divers
+
+; --- Dépenses -------------------------------------------------
+account Expenses:Logement:Loyer
+account Expenses:Logement:Electricite
+account Expenses:Logement:Internet
+account Expenses:Telecom:Mobile
+account Expenses:Alimentation:Epicerie
+account Expenses:Alimentation:Restaurants
+account Expenses:Alimentation:Cafes
+account Expenses:Transport:TransportCommun
+account Expenses:Transport:Taxi
+account Expenses:Transport:Essence
+account Expenses:Travail:Remboursable
+account Expenses:Loisirs:Abonnements
+account Expenses:Loisirs:Livres
+account Expenses:Loisirs:Cinema
+account Expenses:Sante:Pharmacie
+account Expenses:Banque:Frais
+account Expenses:Banque:Interets
+account Expenses:Divers
+
+; --- Journaux manuels -----------------------------------------
+include ouvertures_ajustements.journal
+
+; --- Journaux générés (ne pas éditer) -------------------------
+include imports.journal

@@ -1,0 +1,49 @@
+# CLAUDE.md — Finances personnelles (hledger)
+
+<!-- Gabarit : copiez en CLAUDE.md dans votre copie PRIVÉE et remplacez les <…>. -->
+
+Comptabilité personnelle en texte brut : relevés (PDF/CSV) → parsers Python
+→ journaux hledger → `journal/main.journal` → tableau de bord HTML.
+Langue : <français>.
+
+## Lire d'abord
+
+1. `CHANGELOG.md` : état réel du système, entrée la plus récente en tête.
+2. `docs/principes.md` : avant toute modification de parser ou de règle.
+
+## Structure
+
+- `<chemin des relevés>/` : relevés SOURCES, lecture seule. Nouveaux relevés
+  → `_INBOX/` puis `python3 scripts/classer.py --import`.
+- `journal/main.journal` : déclarations de comptes et include (relatifs).
+- `imported/` : journaux GÉNÉRÉS. Ne jamais éditer à la main : corriger le
+  parser ou `regles/`, puis réimporter.
+- `config.json` : routes, profils, valeur nette (hors-livres).
+
+## Règles non négociables
+
+1. **`git commit` avant tout réimport.** `journal/imports.journal`,
+   `import_log.json` et `imported/` se committent et se restaurent ENSEMBLE.
+2. **Paiements de cartes = `Equity:PaiementsCartes` des deux côtés.**
+   Jamais `Liabilities:` depuis le chèque, jamais `Expenses:`.
+3. **Réconciliation obligatoire.** Un ⚠️ à l'import n'est jamais ignoré.
+4. **`python3 scripts/invariants.py` après chaque import ou recatégorisation.**
+   Les soldes de cartes ne bougent JAMAIS à cause d'une catégorisation ;
+   s'ils bougent, revert.
+5. **Accents** : normaliser en NFC avant toute comparaison ; regex `[eé]`.
+6. Relevé manquant → ajustement documenté dans
+   `journal/ouvertures_ajustements.journal`, jamais un trou silencieux.
+7. Fin de session : mettre à jour `CHANGELOG.md`, régénérer
+   `python3 scripts/tableau_de_bord.py`.
+8. <Si l'assistant tourne dans un sandbox Linux sur un Mac : aucune commande
+   git depuis le sandbox.>
+
+## Contexte métier
+
+<!-- Ce que l'assistant ne peut pas deviner. Exemples de rubriques : -->
+- <Carte X = carte de travail depuis <date> : dépenses pro →
+  `Expenses:Travail:Remboursable`, remboursées via la paie.>
+- <Exceptions personnelles sur la carte de travail : …>
+- <Carte Y partagée avec <conjoint·e> : règle de partage, journal manuel …>
+- <Comptes de placement : lesquels, valeur nette mise à jour le <jour> du mois.>
+- <Ce qui ne passe PAS par les livres et pourquoi.>

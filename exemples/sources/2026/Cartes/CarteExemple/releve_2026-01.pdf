@@ -1,0 +1,68 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 1744 >>
+stream
+BT
+/F1 16 Tf 1 0 0 1 50 740 Tm (CARTE EXEMPLE — Relevé mensuel) Tj
+/F1 10 Tf 1 0 0 1 50 718 Tm (Titulaire : TITULAIRE FICTIF     Carte : XXXX XXXX XXXX 0000) Tj
+/F1 10 Tf 1 0 0 1 50 700 Tm (Date du relevé : 20/01/2026) Tj
+/F1 10 Tf 1 0 0 1 50 670 Tm (Solde précédent) Tj
+/F1 10 Tf 1 0 0 1 420 670 Tm (612,40) Tj
+/F1 10 Tf 1 0 0 1 50 640 Tm (Date) Tj
+/F1 10 Tf 1 0 0 1 110 640 Tm (Description) Tj
+/F1 10 Tf 1 0 0 1 420 640 Tm (Montant \($\)) Tj
+/F1 10 Tf 1 0 0 1 50 620 Tm (23/12) Tj
+/F1 10 Tf 1 0 0 1 110 620 Tm (EPICERIE DU COIN MONTREAL QC) Tj
+/F1 10 Tf 1 0 0 1 420 620 Tm (84,12) Tj
+/F1 10 Tf 1 0 0 1 50 604 Tm (28/12) Tj
+/F1 10 Tf 1 0 0 1 110 604 Tm (CAFE LUNE MONTREAL QC) Tj
+/F1 10 Tf 1 0 0 1 420 604 Tm (6,75) Tj
+/F1 10 Tf 1 0 0 1 50 588 Tm (03/01) Tj
+/F1 10 Tf 1 0 0 1 110 588 Tm (PAIEMENT - MERCI) Tj
+/F1 10 Tf 1 0 0 1 420 588 Tm (612,40 CR) Tj
+/F1 10 Tf 1 0 0 1 50 572 Tm (05/01) Tj
+/F1 10 Tf 1 0 0 1 110 572 Tm (STREAMING EXEMPLE 800-555-0100) Tj
+/F1 10 Tf 1 0 0 1 420 572 Tm (16,99) Tj
+/F1 10 Tf 1 0 0 1 50 556 Tm (09/01) Tj
+/F1 10 Tf 1 0 0 1 110 556 Tm (BISTRO DU PORT QUEBEC QC) Tj
+/F1 10 Tf 1 0 0 1 420 556 Tm (58,40) Tj
+/F1 10 Tf 1 0 0 1 50 540 Tm (12/01) Tj
+/F1 10 Tf 1 0 0 1 110 540 Tm (CONFERENCE EXEMPLE INSCRIPTION) Tj
+/F1 10 Tf 1 0 0 1 420 540 Tm (249,00) Tj
+/F1 10 Tf 1 0 0 1 50 524 Tm (15/01) Tj
+/F1 10 Tf 1 0 0 1 110 524 Tm (PHARMACIE EXEMPLE #0042) Tj
+/F1 10 Tf 1 0 0 1 420 524 Tm (23,18) Tj
+/F1 10 Tf 1 0 0 1 50 508 Tm (17/01) Tj
+/F1 10 Tf 1 0 0 1 110 508 Tm (BOUTIQUE INCONNUE INC) Tj
+/F1 10 Tf 1 0 0 1 420 508 Tm (41,00) Tj
+/F1 10 Tf 1 0 0 1 50 478 Tm (Nouveau solde) Tj
+/F1 10 Tf 1 0 0 1 420 478 Tm (479,44) Tj
+/F1 8 Tf 1 0 0 1 50 448 Tm (Document fictif généré pour la démonstration — aucune donnée réelle.) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000338 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+2134
+%%EOF

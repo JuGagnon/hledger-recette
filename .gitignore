@@ -1,0 +1,26 @@
+# ── DONNÉES PERSONNELLES ─────────────────────────────────────────────────────
+# Dans le dépôt PUBLIC, rien de ceci ne doit être suivi.
+# Dans votre copie PRIVÉE, RETIREZ ce bloc : vous voulez versionner vos
+# livres (c'est l'historique git qui sert de sauvegarde). Voir docs/mise_en_place.md.
+config.json
+CLAUDE.md
+CHANGELOG.md
+import_log.json
+imported/
+journal/imports.journal
+tableau_de_bord.html
+/sources/
+exemples/sources/_INBOX/
+# Relevés hors du dossier d'exemples, où qu'ils soient
+*.pdf
+!exemples/sources/**/*.pdf
+*.xlsx
+*.ofx
+*.qfx
+# ── fin du bloc ──────────────────────────────────────────────────────────────
+
+# Python / système
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
