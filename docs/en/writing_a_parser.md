@@ -17,10 +17,25 @@ def convert(source: Path, sortie: Path, profil: dict) -> int
 | `0` | file read, no activity (empty month) | logs it (will not retry) |
 | `< 0` | file **rejected** (unreadable, does not reconcile) | does **not** log it: retried at the next import |
 
-To write, use `commun.ecrire_journal(...)`. It applies the categorization
-rules, keeps the raw description as a comment (`; brut:`) and writes the
-balance assertions. Amounts follow the single convention described at the
-top of `commun.py` (hledger sign of the source account).
+You don't have to write `convert()` yourself: the **common framework**
+(`commun.executer`) does it for every parser. A parser only provides
+
+```python
+def analyser(source: Path, profil: dict) -> Releve
+```
+
+and the framework takes care of the rest: rejection if `analyser()` raises
+an error, reconciliation if the `Releve` (statement) carries its balances,
+categorization, raw description kept as a comment (`; brut:`), closing
+balance assertion, return code. Amounts follow the single convention
+described at the top of `commun.py` (hledger sign of the source account).
+The full diagram is in [architecture.md](architecture.md).
+
+To see what a parser reads, without writing anything:
+
+```bash
+python3 scripts/essayer_parser.py path/to/statement.pdf
+```
 
 ## Case 1: CSV export (`parser_csv_banque`)
 
@@ -77,11 +92,22 @@ with **made-up** lines in the same format, never your real statement lines.
 
 ## Case 3: a dedicated parser
 
-When the format resists regexes (investment statements, pay stubs, complex
-tables), copy `parser_pdf_carte.py` to `parser_<institution>.py` and replace
-`analyser()`. Keep the rest: reconciliation, assertion, `ecrire_journal`,
-returning `-1` when in doubt. Add the route in `config.json` and the profile
-(even an empty one) that holds the account and the rules.
+When the format resists profiles (investment statements, pay stubs, complex
+tables, transactions spanning two lines), start from the template:
+
+```bash
+cp modeles/parser_modele.py scripts/parser_<institution>.py
+```
+
+It contains three « À ADAPTER » (to adapt) blocks (the patterns, text
+extraction, reading the balances and movements) and nothing else:
+reconciliation, assertion, writing and rejection come from the framework.
+Raise `Refus("reason")` at the slightest doubt. Add the route in
+`config.json` and the profile (at least `compte` and `regles`), then iterate
+with `essayer_parser.py` until `→ OK` on several statements.
+
+Pass the printed balances up into the `Releve` whenever the document has
+them: that is what turns "looks right" into "verified to the cent".
 
 Some ideas by document type:
 
@@ -98,6 +124,7 @@ Some ideas by document type:
 ## Testing a parser after changing it
 
 ```bash
+python3 scripts/essayer_parser.py a_tricky_statement.pdf   # writes nothing
 git add -A && git commit -m "before parser change"
 python3 scripts/import.py --force
 python3 scripts/invariants.py

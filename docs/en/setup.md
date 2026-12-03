@@ -100,7 +100,8 @@ for "Divers below 5% of expenses", not zero.
 
 - pay stubs (gross pay, taxes, contributions: for a true savings rate);
 - investment accounts (incoming and outgoing transfers; market values go in `valeur_nette`);
-- `classer.py` once downloads start piling up.
+- `classer.py` once downloads start piling up;
+- your own dashboard views, and parsers for stubborn formats: see [architecture.md](architecture.md).
 
 Every new source follows the same cycle: profile → isolated test → route →
 commit → import → invariants → commit.
@@ -128,6 +129,7 @@ The code and `config.json` use French names. Here is what they mean.
 | `date_releve`, `solde_precedent`, `nouveau_solde`, `transaction` | PDF card profile regexes: statement date, previous balance, new balance, transaction line. Named groups `jour` (day), `mois` (month), `annee` (year), `description`, `montant` (amount) |
 | `classement` | filing rules for `classer.py`: `nom` (name), `extensions`, `contient` (strings that must all appear), `date` (regex with `annee`/`mois`), `destination`, `nom_fichier` (file name) |
 | `invariants` | `compte_tampon` (card-payment clearing account), `seuil_tampon` (tolerance), `transactions_manuelles` (expected number of manual transactions, or `null`) |
-| `tableau_de_bord` | dashboard: `titre` (title), `mois` (months shown), `debut` (first full month), `niveau_categories` (grouping depth), `prefixe_cartes` (credit card account prefix), `comptes_exclus` (accounts excluded from income/expense views), `inclure_mois_courant` (include current month) |
+| `tableau_de_bord` | dashboard: `titre` (title), `mois` (months shown), `debut` (first full month), `niveau_categories` (grouping depth), `prefixe_cartes` (credit card account prefix), `comptes_exclus` (accounts excluded from income/expense views), `inclure_mois_courant` (include current month), `modules` (files providing your own sections), `sections` (which sections to show, in order), `comptes_a_classer` (accounts the `a_classer` example section lists; default `Expenses:Divers`, `Revenues:Divers`) |
+| `soldes_en_dette` | in a profile for a parser built from `modeles/parser_modele.py`: the statement prints balances as a positive debt (credit cards), so they are flipped |
 | `valeur_nette` | net worth history: `{ "mois": "YYYY-MM", "valeur": … }` |
 | rule columns `description`, `sens` | clean label to write; direction filter `sortie` (money out) / `entree` (money in) |

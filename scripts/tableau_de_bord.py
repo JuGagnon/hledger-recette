@@ -7,11 +7,25 @@
 Ce que les livres savent : revenus, dépenses, épargne, soldes de cartes.
 Ce qu'ils ne savent pas (valeurs de marché, maison, REER de l'employeur…)
 vient de config.json, section « valeur_nette » — une ligne par mois, à la main.
+
+Structure (pour ajouter vos propres vues sans toucher à ce fichier) :
+
+    calculer(cfg)  → d     un dict de données, calculé UNE fois : séries
+                           mensuelles, catégories, cartes, et les transactions
+                           brutes (d["txs"]) pour les sections maison ;
+    SECTIONS[nom](d) → HTML  une fonction par bloc de la page ;
+    page(d, corps) → HTML  l'enveloppe : titre, styles, clair/sombre.
+
+L'ordre des sections vient de « tableau_de_bord.sections » (config.json).
+Des sections maison se branchent par « tableau_de_bord.modules » : chaque
+fichier listé expose un dict SECTIONS = {"nom": fonction}. Modèle commenté :
+modeles/section_modele.py. Briques réutilisables : bloc(), tuile(),
+barre(), argent(), pct(), svg_ligne().
 """
 from __future__ import annotations
 
 import html
-import json
+import importlib.util
 import sys
 from collections import defaultdict
 from datetime import date
@@ -22,6 +36,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from commun import RACINE, charger_config, lire_livres  # noqa: E402
 
 SORTIE = RACINE / "tableau_de_bord.html"
+ORDRE_DEFAUT = ["tuiles", "valeur_nette", "mois", "categories", "cartes"]
 
 
 def mois_de(d: date) -> str:
@@ -95,7 +110,9 @@ def calculer(cfg: dict) -> dict:
             "taux": (tot_r - tot_d) / tot_r * 100 if tot_r else None,
             "categories": [c for c in categories if c[1] > 0], "cartes": cartes,
             "valeur_nette": vn, "titre": tb.get("titre", "Finances personnelles"),
-            "exclus": exclus}
+            "exclus": exclus,
+            # Pour les sections maison :
+            "mois": mois, "devise": devise, "txs": txs, "cfg": cfg}
 
 
 def svg_ligne(points: list, l=640, h=180) -> str:
@@ -128,9 +145,40 @@ def concorde(c: dict) -> str:
     return "✓" if c["ok"] else '<span class="neg">écart</span>'
 
 
-def rendre(d: dict) -> str:
-    lignes = d["lignes"]
-    max_flux = max([float(max(l["revenus"], l["depenses"])) for l in lignes] or [1]) or 1
+# ── Briques ──────────────────────────────────────────────────────────────────
+
+def bloc(titre: str, contenu: str) -> str:
+    """Un encadré de la page, avec son titre."""
+    return f"<section><h2>{html.escape(titre)}</h2>{contenu}</section>"
+
+
+def tuile(libelle: str, valeur: str, sous: str = "") -> str:
+    """Un chiffre clé (à placer dans <div class="tuiles">…</div>)."""
+    return (f'<div class="tuile"><div class="lib">{libelle}</div>'
+            f'<div class="val">{valeur}</div><div class="sous">{sous}</div></div>')
+
+
+def barre(fraction: float, classe: str = "dep") -> str:
+    """Barre horizontale proportionnelle (0 à 1) ; classe « rev » ou « dep »."""
+    return f'<span class="b {classe}" style="width:{max(0.0, min(fraction, 1.0)) * 100:.1f}%"></span>'
+
+
+# ── Sections ─────────────────────────────────────────────────────────────────
+# Une section = une fonction d → HTML, enregistrée sous un nom. Ce nom sert
+# dans « tableau_de_bord.sections » pour choisir et ordonner les blocs.
+
+SECTIONS = {}
+
+
+def section(nom: str):
+    def enregistrer(f):
+        SECTIONS[nom] = f
+        return f
+    return enregistrer
+
+
+@section("tuiles")
+def s_tuiles(d: dict) -> str:
     vn = d["valeur_nette"]
     vn_txt = argent(vn[-1]["valeur"]) if vn else "—"
     vn_delta = ""
@@ -139,37 +187,81 @@ def rendre(d: dict) -> str:
         vn_delta = f"<span class='{'pos' if delta >= 0 else 'neg'}'>{'+' if delta >= 0 else ''}{argent(delta)}</span> sur {min(12, len(vn) - 1)} mois"
     dettes = sum((c["solde"] for c in d["cartes"].values()), Decimal(0))
     vn_sous = vn_delta or (vn[-1]["mois"] if vn else "config.json → valeur_nette")
+    tuiles = [
+        tuile("Valeur nette", vn_txt, vn_sous),
+        tuile("Taux d'épargne", pct(d["taux"]), f"{d['n']} derniers mois complets"),
+        tuile("Dépenses / mois", argent(d["tot_d"] / d["n"]), "moyenne, hors comptes exclus"),
+        tuile("Cartes de crédit", argent(-dettes), "solde dû selon les livres"),
+    ]
+    return '\n    <div class="tuiles">\n      ' + "\n      ".join(tuiles) + "\n    </div>"
 
-    tuiles = f"""
-    <div class="tuiles">
-      <div class="tuile"><div class="lib">Valeur nette</div><div class="val">{vn_txt}</div><div class="sous">{vn_sous}</div></div>
-      <div class="tuile"><div class="lib">Taux d'épargne</div><div class="val">{pct(d['taux'])}</div><div class="sous">{d['n']} derniers mois complets</div></div>
-      <div class="tuile"><div class="lib">Dépenses / mois</div><div class="val">{argent(d['tot_d'] / d['n'])}</div><div class="sous">moyenne, hors comptes exclus</div></div>
-      <div class="tuile"><div class="lib">Cartes de crédit</div><div class="val">{argent(-dettes)}</div><div class="sous">solde dû selon les livres</div></div>
-    </div>"""
 
+@section("valeur_nette")
+def s_valeur_nette(d: dict) -> str:
+    return bloc("Valeur nette", svg_ligne(d["valeur_nette"]))
+
+
+@section("mois")
+def s_mois(d: dict) -> str:
+    lignes = d["lignes"]
+    max_flux = max([float(max(l["revenus"], l["depenses"])) for l in lignes] or [1]) or 1
     rangs = "".join(f"""
       <tr><td>{l['mois']}</td>
         <td class="num">{argent(l['revenus'])}</td><td class="num">{argent(l['depenses'])}</td>
         <td class="num {'pos' if l['epargne'] >= 0 else 'neg'}">{argent(l['epargne'])}</td>
         <td class="num">{pct(l['taux'])}</td>
-        <td class="barres"><span class="b rev" style="width:{float(l['revenus']) / max_flux * 100:.1f}%"></span>
-            <span class="b dep" style="width:{float(l['depenses']) / max_flux * 100:.1f}%"></span></td></tr>"""
+        <td class="barres">{barre(float(l['revenus']) / max_flux, 'rev')}
+            {barre(float(l['depenses']) / max_flux, 'dep')}</td></tr>"""
                     for l in reversed(lignes))
+    return bloc("Mois par mois",
+                '<div class="muet leg"><span class="rev"></span>revenus<span class="dep"></span>dépenses</div>\n'
+                '<table><thead><tr><th>Mois</th><th class="num">Revenus</th><th class="num">Dépenses</th>'
+                '<th class="num">Épargne</th><th class="num">Taux</th><th></th></tr></thead>'
+                f"<tbody>{rangs}</tbody></table>")
 
+
+@section("categories")
+def s_categories(d: dict) -> str:
     max_cat = float(d["categories"][0][1]) if d["categories"] else 1
     cats = "".join(f"""
       <div class="cat"><span class="nom">{html.escape(c.split(':', 1)[-1])}</span>
-        <span class="piste"><span class="b dep" style="width:{float(v) / max_cat * 100:.1f}%"></span></span>
+        <span class="piste">{barre(float(v) / max_cat)}</span>
         <span class="num">{argent(v)}</span></div>""" for c, v in d["categories"])
+    return bloc("Dépenses par catégorie — moyenne mensuelle",
+                cats or "<p class='muet'>Aucune dépense.</p>")
 
+
+@section("cartes")
+def s_cartes(d: dict) -> str:
     cartes = "".join(f"""
       <tr><td>{html.escape(nom.split(':', 2)[-1])}</td><td class="num">{argent(-c['solde'])}</td>
         <td class="num">{argent(-c['releve']) if c['releve'] is not None else '—'}</td>
         <td>{c['date'] or '—'}</td>
         <td>{concorde(c)}</td></tr>"""
                      for nom, c in sorted(d["cartes"].items()))
+    return bloc("Cartes de crédit",
+                '<table><thead><tr><th>Carte</th><th class="num">Livres</th><th class="num">Dernier relevé</th>'
+                f"<th>Date</th><th>Concorde</th></tr></thead><tbody>{cartes}</tbody></table>\n"
+                "<p class=\"muet\">« Livres » inclut les achats postérieurs au dernier relevé ; "
+                "« Concorde » compare les livres au relevé à la date du relevé.</p>")
 
+
+def charger_modules(cfg: dict) -> dict:
+    """Sections maison : chaque fichier de « tableau_de_bord.modules » expose
+    SECTIONS = {"nom": fonction(d) → HTML}."""
+    sections = dict(SECTIONS)
+    for rel in cfg.get("tableau_de_bord", {}).get("modules", []):
+        chemin = RACINE / rel
+        spec = importlib.util.spec_from_file_location(chemin.stem, chemin)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        sections.update(getattr(module, "SECTIONS", {}))
+    return sections
+
+
+# ── La page ──────────────────────────────────────────────────────────────────
+
+def page(d: dict, corps: str) -> str:
     exclus = ", ".join(html.escape(e) for e in d["exclus"]) or "aucun"
     return f"""<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -191,19 +283,24 @@ table{{width:100%;border-collapse:collapse}}td,th{{padding:7px 6px;border-bottom
 </style></head><body><main>
 <h1>{html.escape(d['titre'])}</h1>
 <div class="muet">Généré le {date.today().isoformat()} · comptes exclus des vues : {exclus}</div>
-{tuiles}
-<section><h2>Valeur nette</h2>{svg_ligne(vn)}</section>
-<section><h2>Mois par mois</h2><div class="muet leg"><span class="rev"></span>revenus<span class="dep"></span>dépenses</div>
-<table><thead><tr><th>Mois</th><th class="num">Revenus</th><th class="num">Dépenses</th><th class="num">Épargne</th><th class="num">Taux</th><th></th></tr></thead><tbody>{rangs}</tbody></table></section>
-<section><h2>Dépenses par catégorie — moyenne mensuelle</h2>{cats or "<p class='muet'>Aucune dépense.</p>"}</section>
-<section><h2>Cartes de crédit</h2><table><thead><tr><th>Carte</th><th class="num">Livres</th><th class="num">Dernier relevé</th><th>Date</th><th>Concorde</th></tr></thead><tbody>{cartes}</tbody></table>
-<p class="muet">« Livres » inclut les achats postérieurs au dernier relevé ; « Concorde » compare les livres au relevé à la date du relevé.</p></section>
+{corps}
 </main></body></html>"""
+
+
+def rendre(d: dict, sections: dict, ordre: list) -> str:
+    blocs = []
+    for nom in ordre:
+        if nom not in sections:
+            print(f"  ⚠️  section inconnue « {nom} » (connues : {', '.join(sorted(sections))})")
+            continue
+        blocs.append(sections[nom](d))
+    return page(d, "\n".join(blocs))
 
 
 def main():
     cfg = charger_config()
-    SORTIE.write_text(rendre(calculer(cfg)), encoding="utf-8")
+    ordre = cfg.get("tableau_de_bord", {}).get("sections", ORDRE_DEFAUT)
+    SORTIE.write_text(rendre(calculer(cfg), charger_modules(cfg), ordre), encoding="utf-8")
     print(f"→ {SORTIE}")
 
 

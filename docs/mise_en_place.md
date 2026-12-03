@@ -97,7 +97,8 @@ Visez « Divers < 5 % des dépenses », pas zéro.
 
 - talons de paie (brut, impôts, cotisations : pour un vrai taux d'épargne) ;
 - comptes de placement (virements entrants et sortants ; les valeurs de marché vont dans `valeur_nette`) ;
-- `classer.py` dès que les téléchargements s'accumulent.
+- `classer.py` dès que les téléchargements s'accumulent ;
+- vos propres vues du tableau de bord, et des parsers pour les formats coriaces : voir [architecture.md](architecture.md).
 
 Chaque nouvelle source suit le même cycle : profil → test isolé → route →
 commit → import → invariants → commit.

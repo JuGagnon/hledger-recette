@@ -79,11 +79,13 @@ git clean -fdX && git clean -fd exemples/      # reset the demo
 │   ├── commun.py            amounts, categorization, journal writing/reading
 │   ├── parser_csv_banque.py bank account CSV export (profile-driven)
 │   ├── parser_pdf_carte.py  credit card PDF statement: regex + reconciliation + assertion
+│   ├── essayer_parser.py    try a parser on one file, without writing anything
 │   ├── import.py            main script (routing, de-duplication, includes)
 │   ├── classer.py           files _INBOX/ by recognizing each file's CONTENT
 │   ├── invariants.py        checks to run after every import
 │   ├── verifier_regles.py   helps empty Expenses:Divers
 │   └── tableau_de_bord.py   self-contained HTML dashboard
+├── modeles/                 templates to copy: parser_modele.py, section_modele.py
 ├── exemples/                generator + fictional statements (Banque Exemple, Carte Exemple)
 ├── docs/                    the method in detail (French; English in docs/en/)
 └── CLAUDE.md.example        instructions for working with an AI assistant
@@ -95,6 +97,7 @@ git clean -fdX && git clean -fd exemples/      # reset the demo
 |---|---|
 | [docs/en/principles.md](docs/en/principles.md) | **Read first.** The rules that prevent double counting and wrong books. |
 | [docs/en/setup.md](docs/en/setup.md) | Moving from the demo to your own accounts, step by step. |
+| [docs/en/architecture.md](docs/en/architecture.md) | How the code is structured: add a bank or a dashboard view without breaking anything. |
 | [docs/en/writing_a_parser.md](docs/en/writing_a_parser.md) | CSV/PDF profiles, the parser contract, tuning the regexes. |
 | [docs/en/categorization.md](docs/en/categorization.md) | Writing rules, emptying Divers, re-categorizing without breaking anything. |
 | [docs/en/monthly_routine.md](docs/en/monthly_routine.md) | The 10 minutes a month once everything is in place. |

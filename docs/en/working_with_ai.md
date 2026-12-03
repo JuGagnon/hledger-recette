@@ -26,7 +26,10 @@ Update it every time you find yourself explaining the same thing twice.
 
 - "Here is a PDF statement from my new card, write the profile." The
   assistant runs `parser_pdf_carte.py statement.pdf profile` and iterates
-  until it reconciles. The files stay on your disk, but what the assistant
+  until it reconciles. For a tougher format: "copy
+  `modeles/parser_modele.py` and adapt it", with `essayer_parser.py` as the
+  judge. The common framework keeps reconciliation out of its reach.
+  The files stay on your disk, but what the assistant
   reads is sent to the model (see Safeguards).
 - "Empty Divers." With the procedure in `categorization.md` and the
   requirement to run `invariants.py`, mistakes get caught.

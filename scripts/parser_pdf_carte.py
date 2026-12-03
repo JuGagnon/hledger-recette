@@ -27,6 +27,9 @@ Sur le relevé, un achat est imprimé en positif et un crédit (paiement,
 remise) en négatif ou suffixé « CR ». Dans les livres, la carte est un
 PASSIF : un achat la rend plus négative.
 
+Bâti sur le cadre commun (commun.executer) : ce module ne fait que LIRE
+le relevé (analyser → Releve avec ses soldes). Le cadre se charge du reste :
+
 RÉCONCILIATION OBLIGATOIRE : solde précédent + Σ montants = nouveau solde,
 au cent près. Sinon le fichier est REFUSÉ (retour −1) : une ligne a été mal
 lue, et un journal faux est pire qu'un journal absent.
@@ -44,8 +47,7 @@ from decimal import Decimal
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from commun import (RACINE, Assertion, Mouvement, charger_regles,  # noqa: E402
-                    ecrire_journal, fmt, nfc, parse_montant)
+from commun import Mouvement, Releve, executer, fmt, nfc, parse_montant  # noqa: E402
 
 
 def texte_pdf(source: Path) -> list:
@@ -66,7 +68,7 @@ def _chercher(motif: str, lignes: list):
     return None
 
 
-def analyser(lignes: list, profil: dict):
+def analyser_lignes(lignes: list, profil: dict):
     """→ (date_releve, solde_prec, nouveau_solde, [Mouvement]) en signe RELEVÉ
     pour les soldes (dette positive) et en signe LIVRES pour les mouvements."""
     m = _chercher(profil["date_releve"], lignes)
@@ -98,39 +100,21 @@ def analyser(lignes: list, profil: dict):
     return d_rel, prec, nouveau, mouvements
 
 
+def analyser(source: Path, profil: dict) -> Releve:
+    d_rel, prec, nouveau, mouvements = analyser_lignes(texte_pdf(source), profil)
+    # Relevé : la dette est positive. Livres : la carte est un passif (négatif).
+    return Releve(mouvements, date_fin=d_rel, solde_debut=-prec, solde_fin=-nouveau)
+
+
 def convert(source: Path, sortie: Path, profil: dict) -> int:
-    try:
-        d_rel, prec, nouveau, mouvements = analyser(texte_pdf(source), profil)
-    except (ValueError, KeyError) as e:
-        print(f"  ❌ {source.name} : {e}")
-        return -1
-
-    # Σ en signe relevé = −Σ en signe livres
-    somme_releve = -sum((m.montant for m in mouvements), Decimal(0))
-    if prec + somme_releve != nouveau:
-        print(f"  ⚠️  {source.name} NE RÉCONCILIE PAS : "
-              f"{fmt(prec)} + {fmt(somme_releve)} = {fmt(prec + somme_releve)} "
-              f"≠ nouveau solde {fmt(nouveau)} (écart {fmt(nouveau - prec - somme_releve)})")
-        print("      Fichier refusé. Ajustez la regex « transaction » du profil.")
-        return -1
-
-    regles = charger_regles([RACINE / r for r in profil.get("regles", [])])
-    assertion = Assertion(d_rel, profil["compte"], -nouveau,
-                          f"Solde du relevé {source.stem}")
-    n = ecrire_journal(
-        sortie, mouvements, profil["compte"], regles, profil.get("devise", "CAD"),
-        origine=source.name,
-        defaut_sortie=profil.get("defaut_sortie", "Expenses:Divers"),
-        defaut_entree=profil.get("defaut_entree", "Revenues:Divers"),
-        assertions=[assertion],
-    )
-    print(f"  ✓ {source.name} réconcilié : {fmt(prec)} → {fmt(nouveau)} ({n} transactions)")
-    return n
+    return executer(analyser, source, sortie, profil)
 
 
 if __name__ == "__main__":
-    # Mise au point d'un profil : affiche le texte extrait et ce que les regex trouvent.
+    # Mise au point des REGEX d'un profil : affiche le texte extrait, ligne par
+    # ligne, et ce que les regex y trouvent.
     #   python3 scripts/parser_pdf_carte.py releve.pdf profil_nom
+    # (pour voir les transactions catégorisées : scripts/essayer_parser.py)
     from commun import charger_config
     cfg = charger_config()
     src, profil = Path(sys.argv[1]), cfg["profils"][sys.argv[2]]
@@ -139,7 +123,7 @@ if __name__ == "__main__":
     for i, l in enumerate(lignes):
         marque = "TX " if re.search(profil["transaction"], l, re.I) else "   "
         print(f"{marque}{i:>3} | {l}")
-    d_rel, prec, nouveau, mvts = analyser(lignes, profil)
+    d_rel, prec, nouveau, mvts = analyser_lignes(lignes, profil)
     somme = -sum((m.montant for m in mvts), Decimal(0))
     print(f"\nRelevé du {d_rel} : {fmt(prec)} + {fmt(somme)} = {fmt(prec + somme)} "
           f"(attendu {fmt(nouveau)}) → {'OK' if prec + somme == nouveau else 'ÉCART'}")

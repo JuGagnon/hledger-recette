@@ -7,6 +7,8 @@
 - lecture des montants (« 1 234,56 », « 1,234.56 », « 12.00 CR », « (5.00) ») ;
 - catégorisation par règles regex (regles/*.csv) ;
 - écriture d'un journal hledger généré ;
+- le cadre des parsers (Releve, Refus, executer) : réconciliation, assertion,
+  refus — un parser n'écrit plus que sa fonction analyser() ;
 - lecture des livres (main.journal + include) sans dépendre de hledger.
 
 Convention de signe UNIQUE pour tous les parsers
@@ -23,6 +25,7 @@ une sortie d'argent (dépense), une contrepartie négative une entrée (revenu).
 from __future__ import annotations
 
 import csv
+import fnmatch
 import json
 import re
 import unicodedata
@@ -59,6 +62,15 @@ def chemin_cfg(cfg: dict, cle: str) -> Path:
     """Chemin de la section « chemins » de la config, relatif à la racine."""
     p = Path(cfg["chemins"][cle]).expanduser()
     return p if p.is_absolute() else RACINE / p
+
+
+def route(rel: str, cfg: dict) -> Optional[dict]:
+    """Première route de « sources » dont le motif correspond au chemin
+    relatif (au dossier des relevés) : {"motif", "parser", "profil"}."""
+    for r in cfg["sources"]:
+        if fnmatch.fnmatch(rel.lower(), nfc(r["motif"]).lower()):
+            return r
+    return None
 
 
 # ── Montants ─────────────────────────────────────────────────────────────────
@@ -206,6 +218,88 @@ def ecrire_journal(sortie: Path, mouvements: List[Mouvement], compte_source: str
     sortie.parent.mkdir(parents=True, exist_ok=True)
     sortie.write_text("\n".join(lignes), encoding="utf-8")
     return len(mouvements)
+
+
+# ── Le cadre commun des parsers ──────────────────────────────────────────────
+#
+# Un parser n'a qu'UNE chose à écrire : analyser(source, profil) → Releve.
+# Tout le reste est ici et identique pour tous : refus en cas d'erreur,
+# réconciliation, assertion de solde, catégorisation, écriture, code de retour.
+#
+#     def analyser(source: Path, profil: dict) -> Releve: ...
+#     def convert(source, sortie, profil) -> int:
+#         return executer(analyser, source, sortie, profil)
+#
+# Voir modeles/parser_modele.py (squelette à copier) et
+# scripts/essayer_parser.py (mise au point sans rien écrire).
+
+@dataclass
+class Releve:
+    """Ce qu'un parser a lu dans UN fichier source. Tout en signe LIVRES.
+
+    solde_debut / solde_fin : facultatifs. S'ils sont fournis, le relevé est
+    réconcilié au cent (solde_debut + Σ mouvements = solde_fin) et solde_fin
+    devient une assertion hledger datée de date_fin. Une carte de crédit dont
+    le relevé dit « Nouveau solde 612,40 » a donc solde_fin = −612.40.
+    """
+    mouvements: List[Mouvement]
+    date_fin: Optional[date] = None
+    solde_debut: Optional[Decimal] = None
+    solde_fin: Optional[Decimal] = None
+
+
+class Refus(Exception):
+    """À lever dans analyser() dès qu'un doute existe sur la lecture du
+    fichier : il sera refusé (non journalisé) et retenté au prochain import.
+    Un journal faux est pire qu'un journal absent."""
+
+
+def ecart(releve: Releve) -> Optional[Decimal]:
+    """Écart de réconciliation, ou None si le relevé ne donne pas ses soldes."""
+    if releve.solde_debut is None or releve.solde_fin is None:
+        return None
+    somme = sum((m.montant for m in releve.mouvements), Decimal(0))
+    return releve.solde_fin - (releve.solde_debut + somme)
+
+
+def ecrire_releve(releve: Releve, source: Path, sortie: Path, profil: dict) -> int:
+    """Réconcilie puis écrit le journal d'un relevé. Retour = contrat convert()."""
+    e = ecart(releve)
+    if e is not None and e != 0:
+        somme = sum((m.montant for m in releve.mouvements), Decimal(0))
+        print(f"  ⚠️  {source.name} NE RÉCONCILIE PAS (signe des livres) : "
+              f"{fmt(releve.solde_debut)} + {fmt(somme)} = {fmt(releve.solde_debut + somme)} "
+              f"≠ solde final {fmt(releve.solde_fin)} (écart {fmt(e)})")
+        print("      Fichier refusé : une ligne a été mal lue ou oubliée. Corrigez le parser ou son profil.")
+        return -1
+    if not releve.mouvements:
+        return 0
+    assertions = []
+    if releve.solde_fin is not None and releve.date_fin is not None:
+        assertions.append(Assertion(releve.date_fin, profil["compte"], releve.solde_fin,
+                                    f"Solde du relevé {source.stem}"))
+    regles = charger_regles([RACINE / r for r in profil.get("regles", [])])
+    n = ecrire_journal(
+        sortie, releve.mouvements, profil["compte"], regles, profil.get("devise", "CAD"),
+        origine=source.name,
+        defaut_sortie=profil.get("defaut_sortie", "Expenses:Divers"),
+        defaut_entree=profil.get("defaut_entree", "Revenues:Divers"),
+        assertions=assertions,
+    )
+    if e is not None:
+        print(f"  ✓ {source.name} réconcilié : {fmt(releve.solde_debut)} → "
+              f"{fmt(releve.solde_fin)} ({n} transactions)")
+    return n
+
+
+def executer(analyser, source: Path, sortie: Path, profil: dict) -> int:
+    """Corps de convert() pour tout parser bâti sur le cadre."""
+    try:
+        releve = analyser(source, profil)
+    except (Refus, ValueError, KeyError, IndexError) as e:
+        print(f"  ❌ {source.name} refusé : {e}")
+        return -1
+    return ecrire_releve(releve, source, sortie, profil)
 
 
 # ── Lecture des livres (sans hledger) ────────────────────────────────────────

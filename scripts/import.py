@@ -22,7 +22,6 @@ on les committe et on les restaure ensemble, jamais un seul.
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import hashlib
 import importlib
 import json
@@ -32,7 +31,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from commun import RACINE, charger_config, chemin_cfg, nfc  # noqa: E402
+from commun import RACINE, charger_config, chemin_cfg, nfc, route  # noqa: E402
 
 IMPORTED = RACINE / "imported"
 JOURNAL_IMPORTS = RACINE / "journal" / "imports.journal"
@@ -55,14 +54,6 @@ def charger_log() -> dict:
 def sauver_log(log: dict):
     IMPORT_LOG.write_text(json.dumps(dict(sorted(log.items())), indent=2, ensure_ascii=False) + "\n",
                           encoding="utf-8")
-
-
-def route(rel: str, cfg: dict):
-    """Première route de la config dont le motif correspond au chemin relatif."""
-    for r in cfg["sources"]:
-        if fnmatch.fnmatch(rel.lower(), nfc(r["motif"]).lower()):
-            return r
-    return None
 
 
 def assurer_journal_imports():

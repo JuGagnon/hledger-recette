@@ -74,11 +74,13 @@ git clean -fdX && git clean -fd exemples/      # remettre la démo à zéro
 │   ├── commun.py            montants, catégorisation, écriture/lecture des journaux
 │   ├── parser_csv_banque.py export CSV de compte bancaire (piloté par profil)
 │   ├── parser_pdf_carte.py  relevé PDF de carte, regex + réconciliation + assertion
+│   ├── essayer_parser.py    mise au point d'un parser sur un fichier, sans rien écrire
 │   ├── import.py            script maître (routage, anti-doublon, include)
 │   ├── classer.py           range _INBOX/ en reconnaissant le CONTENU des fichiers
 │   ├── invariants.py        contrôles après chaque import
 │   ├── verifier_regles.py   aide à vider Expenses:Divers
 │   └── tableau_de_bord.py   page HTML autonome
+├── modeles/                 squelettes à copier : parser_modele.py, section_modele.py
 ├── exemples/                générateur + relevés fictifs (Banque Exemple, Carte Exemple)
 ├── docs/                    la méthode en détail (voir ci-dessous)
 └── CLAUDE.md.example        consignes pour travailler avec un assistant IA
@@ -90,6 +92,7 @@ git clean -fdX && git clean -fd exemples/      # remettre la démo à zéro
 |---|---|
 | [docs/principes.md](docs/principes.md) | **À lire en premier.** Les règles qui évitent le double comptage et les livres faux. |
 | [docs/mise_en_place.md](docs/mise_en_place.md) | Passer de la démo à vos propres comptes, étape par étape. |
+| [docs/architecture.md](docs/architecture.md) | La structure du code : ajouter une banque ou une vue du tableau de bord sans rien casser. |
 | [docs/ecrire_un_parser.md](docs/ecrire_un_parser.md) | Profils CSV/PDF, contrat d'un parser, mise au point des regex. |
 | [docs/categorisation.md](docs/categorisation.md) | Écrire les règles, vider Divers, recatégoriser sans rien casser. |
 | [docs/routine_mensuelle.md](docs/routine_mensuelle.md) | Les 10 minutes par mois une fois tout en place. |

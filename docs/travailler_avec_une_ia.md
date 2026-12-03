@@ -23,7 +23,9 @@ Mettez-le à jour chaque fois que vous expliquez deux fois la même chose.
 
 - « Voici un relevé PDF de ma nouvelle carte, écris le profil. »
   L'assistant lance `parser_pdf_carte.py relevé.pdf profil` et itère jusqu'à
-  la réconciliation. Les fichiers restent sur votre disque, mais ce que
+  la réconciliation. Pour un format plus coriace : « copie
+  `modeles/parser_modele.py` et adapte-le », avec `essayer_parser.py` comme
+  juge. Le cadre commun garde la réconciliation hors de sa portée. Les fichiers restent sur votre disque, mais ce que
   l'assistant lit est transmis au modèle (voir Garde-fous).
 - « Vide Divers. » Avec la procédure de `categorisation.md` et l'obligation de
   lancer `invariants.py`, les erreurs sont attrapées.

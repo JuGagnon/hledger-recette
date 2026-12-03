@@ -26,6 +26,10 @@ Exemple de profil :
       "regles": ["regles/categorisation.csv"]
     }
 
+Bâti sur le cadre commun (commun.executer) : ce module ne fait que LIRE
+le fichier (analyser → Releve). Refus, catégorisation et écriture sont
+communs à tous les parsers ; voir docs/ecrire_un_parser.md.
+
 Contrat commun à tous les parsers : convert(source, sortie, profil) → int
     > 0  nombre de transactions écrites
     = 0  fichier lu, aucun mouvement (mois vide) — sera journalisé
@@ -41,8 +45,7 @@ from decimal import Decimal
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from commun import (RACINE, Mouvement, charger_regles, ecrire_journal, nfc,  # noqa: E402
-                    parse_montant)
+from commun import Mouvement, Releve, executer, nfc, parse_montant  # noqa: E402
 
 
 def _cellule(row, cle):
@@ -83,28 +86,13 @@ def lire(source: Path, profil: dict):
             yield Mouvement(d, desc, montant)
 
 
+def analyser(source: Path, profil: dict) -> Releve:
+    return Releve(list(lire(source, profil)))
+
+
 def convert(source: Path, sortie: Path, profil: dict) -> int:
-    try:
-        mouvements = list(lire(source, profil))
-    except (ValueError, KeyError, IndexError) as e:
-        print(f"  ❌ {source.name} : {e}")
-        return -1
-    if not mouvements:
-        return 0
-    regles = charger_regles([RACINE / r for r in profil.get("regles", [])])
-    return ecrire_journal(
-        sortie, mouvements, profil["compte"], regles, profil.get("devise", "CAD"),
-        origine=source.name,
-        defaut_sortie=profil.get("defaut_sortie", "Expenses:Divers"),
-        defaut_entree=profil.get("defaut_entree", "Revenues:Divers"),
-    )
+    return executer(analyser, source, sortie, profil)
 
 
 if __name__ == "__main__":
-    # Test isolé : python3 scripts/parser_csv_banque.py fichier.csv profil_nom
-    from commun import charger_config
-    cfg = charger_config()
-    src = Path(sys.argv[1])
-    n = convert(src, Path("/dev/stdout") if len(sys.argv) < 4 else Path(sys.argv[3]),
-                cfg["profils"][sys.argv[2]])
-    print(f"\n→ {n} transactions", file=sys.stderr)
+    print("Mise au point : python3 scripts/essayer_parser.py <fichier.csv> [--profil NOM]")

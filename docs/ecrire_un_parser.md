@@ -14,10 +14,25 @@ def convert(source: Path, sortie: Path, profil: dict) -> int
 | `0` | fichier lu, aucun mouvement (mois vide) | journalise (ne réessaiera pas) |
 | `< 0` | fichier **refusé** (illisible, ne réconcilie pas) | ne journalise **pas** : réessai au prochain import |
 
-Pour écrire, utilisez `commun.ecrire_journal(...)`. Il applique les règles
-de catégorisation, garde la description brute en commentaire (`; brut:`) et
-écrit les assertions de solde. Les montants suivent la convention unique
-décrite en tête de `commun.py` (signe hledger du compte source).
+Vous n'avez pas à écrire `convert()` vous-même : le **cadre commun**
+(`commun.executer`) le fait pour tous les parsers. Un parser ne fournit que
+
+```python
+def analyser(source: Path, profil: dict) -> Releve
+```
+
+et le cadre se charge du reste : refus si `analyser()` lève une erreur,
+réconciliation si le `Releve` porte ses soldes, catégorisation, description
+brute gardée en commentaire (`; brut:`), assertion du solde final, code de
+retour. Les montants suivent la convention unique décrite en tête de
+`commun.py` (signe hledger du compte source). Le schéma complet est dans
+[architecture.md](architecture.md).
+
+Pour voir ce qu'un parser lit, sans rien écrire :
+
+```bash
+python3 scripts/essayer_parser.py chemin/vers/releve.pdf
+```
 
 ## Cas 1 : export CSV (`parser_csv_banque`)
 
@@ -74,12 +89,23 @@ relevé.
 
 ## Cas 3 : un parser dédié
 
-Quand le format résiste aux regex (relevé de placements, talon de paie,
-tableaux complexes), copiez `parser_pdf_carte.py` en
-`parser_<institution>.py` et remplacez `analyser()`. Gardez le reste :
-réconciliation, assertion, `ecrire_journal`, retour `-1` en cas de doute.
-Ajoutez la route dans `config.json` et le profil (même vide) qui porte le
-compte et les règles.
+Quand le format résiste aux profils (relevé de placements, talon de paie,
+tableaux complexes, transactions sur deux lignes), partez du modèle :
+
+```bash
+cp modeles/parser_modele.py scripts/parser_<institution>.py
+```
+
+Il contient trois blocs « À ADAPTER » (les motifs, l'extraction du texte,
+la lecture des soldes et des mouvements) et rien d'autre : la
+réconciliation, l'assertion, l'écriture et le refus viennent du cadre.
+Levez `Refus("raison")` au moindre doute. Ajoutez la route dans
+`config.json` et le profil (au minimum `compte` et `regles`), puis itérez
+avec `essayer_parser.py` jusqu'à `→ OK` sur plusieurs relevés.
+
+Faites remonter les soldes imprimés dans le `Releve` chaque fois que le
+document en a : c'est ce qui transforme « ça a l'air juste » en « c'est
+vérifié au cent ».
 
 Quelques idées par type de document :
 
@@ -96,6 +122,7 @@ Quelques idées par type de document :
 ## Tester un parser après modification
 
 ```bash
+python3 scripts/essayer_parser.py un_releve_difficile.pdf   # sans rien écrire
 git add -A && git commit -m "avant modif parser"
 python3 scripts/import.py --force
 python3 scripts/invariants.py

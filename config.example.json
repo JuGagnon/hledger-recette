@@ -65,7 +65,9 @@
     "niveau_categories": 2,
     "prefixe_cartes": "Liabilities:CarteCredit",
     "comptes_exclus": ["Expenses:Travail:Remboursable", "Revenues:Remboursements"],
-    "inclure_mois_courant": false
+    "inclure_mois_courant": false,
+    "modules": ["modeles/section_modele.py"],
+    "sections": ["tuiles", "valeur_nette", "mois", "a_classer", "plus_grosses_depenses", "categories", "cartes"]
   },
 
   "valeur_nette": [
