@@ -101,6 +101,8 @@ for "Divers below 5% of expenses", not zero.
 - pay stubs (gross pay, taxes, contributions: for a true savings rate);
 - investment accounts (incoming and outgoing transfers; market values go in `valeur_nette`);
 - `classer.py` once downloads start piling up;
+- recurring payments (`python3 scripts/abonnements.py`); drop false positives with `abonnements.ignorer` in `config.json`;
+- the [tax module](tax.md) for your investments: ACB, capital gains, what to sell before December 31;
 - your own dashboard views, and parsers for stubborn formats: see [architecture.md](architecture.md).
 
 Every new source follows the same cycle: profile → isolated test → route →
@@ -132,4 +134,5 @@ The code and `config.json` use French names. Here is what they mean.
 | `tableau_de_bord` | dashboard: `titre` (title), `mois` (months shown), `debut` (first full month), `niveau_categories` (grouping depth), `prefixe_cartes` (credit card account prefix), `comptes_exclus` (accounts excluded from income/expense views), `inclure_mois_courant` (include current month), `modules` (files providing your own sections), `sections` (which sections to show, in order), `comptes_a_classer` (accounts the `a_classer` example section lists; default `Expenses:Divers`, `Revenues:Divers`) |
 | `soldes_en_dette` | in a profile for a parser built from `modeles/parser_modele.py`: the statement prints balances as a positive debt (credit cards), so they are flipped |
 | `valeur_nette` | net worth history: `{ "mois": "YYYY-MM", "valeur": … }` |
+| `abonnements` | recurring-payments section and report (`scripts/abonnements.py`): `ignorer` (regexes of descriptions to ignore), `min_occurrences` (minimum number of monthly payments, default 3) |
 | rule columns `description`, `sens` | clean label to write; direction filter `sortie` (money out) / `entree` (money in) |

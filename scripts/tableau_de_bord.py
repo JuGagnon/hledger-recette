@@ -252,8 +252,10 @@ def charger_modules(cfg: dict) -> dict:
     sections = dict(SECTIONS)
     for rel in cfg.get("tableau_de_bord", {}).get("modules", []):
         chemin = RACINE / rel
-        spec = importlib.util.spec_from_file_location(chemin.stem, chemin)
+        spec = importlib.util.spec_from_file_location("section_" + chemin.stem, chemin)
         module = importlib.util.module_from_spec(spec)
+        # Inscrit avant exécution : une dataclass du module en a besoin.
+        sys.modules[spec.name] = module
         spec.loader.exec_module(module)
         sections.update(getattr(module, "SECTIONS", {}))
     return sections

@@ -58,6 +58,7 @@ Then:
 
 ```bash
 python3 scripts/verifier_regles.py             # what still lands in Divers (uncategorized)
+python3 scripts/abonnements.py                 # recurring payments, yearly cost, price increases
 python3 exemples/generer_exemples.py --inbox   # 2 badly named "downloads"
 python3 scripts/classer.py --import            # filed by their content, then imported
 git clean -fdX && git clean -fd exemples/      # reset the demo
@@ -68,7 +69,7 @@ what to sell before December 31):
 
 ```bash
 python3 scripts/fiscal_calculer.py --dossier exemples/fiscal --annee 2026 --au 2026-12-07 --brouillon
-python3 -m unittest discover -s tests -t .     # tax module tests
+python3 -m unittest discover -s tests -t .     # unit tests
 ```
 
 ## Layout
@@ -93,6 +94,7 @@ python3 -m unittest discover -s tests -t .     # tax module tests
 │   ├── invariants.py        checks to run after every import
 │   ├── verifier_regles.py   helps empty Expenses:Divers
 │   ├── tableau_de_bord.py   self-contained HTML dashboard
+│   ├── abonnements.py       recurring payments (dashboard section + text report)
 │   ├── fiscal/              tax module: ACB, superficial losses, triggers (pure functions)
 │   ├── fiscal_calculer.py   the year's capital gains + what to do before December 31
 │   └── fiscal_taux.py       Bank of Canada exchange rates (the only network access)
@@ -100,7 +102,7 @@ python3 -m unittest discover -s tests -t .     # tax module tests
 ├── modeles/                 templates to copy: parser_modele.py, section_modele.py
 ├── exemples/                generator + fictional statements (Banque Exemple, Carte Exemple),
 │                            exemples/fiscal/: fictional investments (Courtier Exemple)
-├── tests/                   unit tests (python3 -m unittest discover -s tests -t .)
+├── tests/                   unit tests: python3 -m unittest discover -s tests -t .
 ├── docs/                    the method in detail (French; English in docs/en/)
 └── CLAUDE.md.example        instructions for working with an AI assistant
 ```

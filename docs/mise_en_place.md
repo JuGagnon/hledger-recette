@@ -98,6 +98,8 @@ Visez « Divers < 5 % des dépenses », pas zéro.
 - talons de paie (brut, impôts, cotisations : pour un vrai taux d'épargne) ;
 - comptes de placement (virements entrants et sortants ; les valeurs de marché vont dans `valeur_nette`) ;
 - `classer.py` dès que les téléchargements s'accumulent ;
+- les paiements récurrents (`python3 scripts/abonnements.py`) ; écartez les faux positifs par `abonnements.ignorer` dans `config.json` ;
+- le [module fiscal](fiscal.md) pour vos placements : PBR, gains en capital, quoi vendre avant le 31 décembre ;
 - vos propres vues du tableau de bord, et des parsers pour les formats coriaces : voir [architecture.md](architecture.md).
 
 Chaque nouvelle source suit le même cycle : profil → test isolé → route →

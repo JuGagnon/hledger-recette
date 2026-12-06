@@ -37,3 +37,6 @@ Messages printed by the scripts are in French; the original text is shown in quo
 - Reconcile investment accounts against their annual statements.
 - Review `regles/` with `verifier_regles.py --inutilisees`.
 - Prepare taxes: `hledger bal Expenses:Sante Expenses:Dons -Y` etc.
+- Review subscriptions: `python3 scripts/abonnements.py`. A price increase or
+  a forgotten subscription shows up there; a cancelled one should appear as
+  « ARRÊTÉ ? » (stopped?) one period later.

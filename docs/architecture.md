@@ -110,6 +110,29 @@ dans les livres. Pour une donnée que les livres ne connaissent pas (valeur
 d'une maison, cible d'épargne), ajoutez votre propre clé dans `config.json`
 et lisez-la par `d["cfg"]`.
 
+### Exemple complet : les paiements récurrents
+
+`scripts/abonnements.py` est une section maison branchée dans la démo
+(`"modules"`, `"sections": [… "abonnements" …]`). Il regroupe les dépenses
+de `d["txs"]` par description et garde celles qui reviennent chaque mois,
+chaque trimestre ou chaque année : montant, prochain prélèvement, coût
+annuel, hausse de prix, paiement « variable » (électricité) ou « arrêté »
+(un abonnement résilié qui ne revient plus, à vérifier). Le même fichier se
+lance seul pour un rapport texte : `python3 scripts/abonnements.py`.
+
+Réglages facultatifs dans `config.json` :
+
+```json
+"abonnements": {
+  "ignorer": ["^RETRAIT GAB"],
+  "min_occurrences": 3
+}
+```
+
+`ignorer` écarte des descriptions par regex (un retrait mensuel au guichet
+n'est pas un abonnement). La date de référence est la dernière transaction
+des livres, jamais l'horloge.
+
 ## Ce qui ne bouge pas
 
 Quel que soit ce que vous ajoutez, ces garanties tiennent parce qu'elles

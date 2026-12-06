@@ -33,3 +33,6 @@ git add -A && git commit -m "Relevés de <mois>"   # 10.
 - Réconcilier les comptes de placement avec les relevés annuels.
 - Revoir `regles/` avec `verifier_regles.py --inutilisees`.
 - Préparer les impôts : `hledger bal Expenses:Sante Expenses:Dons -Y` etc.
+- Passer en revue les abonnements : `python3 scripts/abonnements.py`. Une
+  hausse de prix ou un abonnement oublié se voit là ; un abonnement résilié
+  doit apparaître comme « ARRÊTÉ ? » une période plus tard.

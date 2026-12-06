@@ -113,6 +113,29 @@ A section only **reads** `d`: the dashboard never writes to the books. For
 data the books don't know (a house's value, a savings target), add your own
 key to `config.json` and read it through `d["cfg"]`.
 
+### Complete example: recurring payments
+
+`scripts/abonnements.py` ("subscriptions") is a custom section plugged into
+the demo (`"modules"`, `"sections": [… "abonnements" …]`). It groups the
+expenses in `d["txs"]` by description and keeps those that come back every
+month, quarter or year: amount, next charge, yearly cost, price increase,
+"variable" payments (electricity) or "stopped" ones (a cancelled
+subscription that no longer comes back, worth checking). The same file runs
+on its own for a text report: `python3 scripts/abonnements.py`.
+
+Optional settings in `config.json`:
+
+```json
+"abonnements": {
+  "ignorer": ["^RETRAIT GAB"],
+  "min_occurrences": 3
+}
+```
+
+`ignorer` ("ignore") drops descriptions by regex (a monthly ATM withdrawal
+is not a subscription). The reference date is the last transaction in the
+books, never the clock.
+
 ## What doesn't move
 
 Whatever you add, these guarantees hold because they live outside your

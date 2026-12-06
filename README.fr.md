@@ -53,6 +53,7 @@ Puis :
 
 ```bash
 python3 scripts/verifier_regles.py             # ce qui tombe encore dans Divers
+python3 scripts/abonnements.py                 # paiements récurrents, coût annuel, hausses
 python3 exemples/generer_exemples.py --inbox   # 2 « téléchargements » mal nommés
 python3 scripts/classer.py --import            # rangés par leur contenu, puis importés
 git clean -fdX && git clean -fd exemples/      # remettre la démo à zéro
@@ -63,7 +64,7 @@ quoi vendre avant le 31 décembre) :
 
 ```bash
 python3 scripts/fiscal_calculer.py --dossier exemples/fiscal --annee 2026 --au 2026-12-07 --brouillon
-python3 -m unittest discover -s tests -t .     # tests du module fiscal
+python3 -m unittest discover -s tests -t .     # tests unitaires
 ```
 
 ## Structure
@@ -88,6 +89,7 @@ python3 -m unittest discover -s tests -t .     # tests du module fiscal
 │   ├── invariants.py        contrôles après chaque import
 │   ├── verifier_regles.py   aide à vider Expenses:Divers
 │   ├── tableau_de_bord.py   page HTML autonome
+│   ├── abonnements.py       paiements récurrents (section du tableau de bord + rapport texte)
 │   ├── fiscal/              module fiscal : PBR, perte apparente, déclencheurs (fonctions pures)
 │   ├── fiscal_calculer.py   gains en capital de l'année + quoi faire avant le 31 décembre
 │   └── fiscal_taux.py       taux de change de la Banque du Canada (seul accès réseau)
@@ -95,7 +97,7 @@ python3 -m unittest discover -s tests -t .     # tests du module fiscal
 ├── modeles/                 squelettes à copier : parser_modele.py, section_modele.py
 ├── exemples/                générateur + relevés fictifs (Banque Exemple, Carte Exemple),
 │                            exemples/fiscal/ : placements fictifs (Courtier Exemple)
-├── tests/                   tests unitaires (python3 -m unittest discover -s tests -t .)
+├── tests/                   tests unitaires : python3 -m unittest discover -s tests -t .
 ├── docs/                    la méthode en détail (voir ci-dessous)
 └── CLAUDE.md.example        consignes pour travailler avec un assistant IA
 ```
