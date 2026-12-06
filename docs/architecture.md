@@ -133,13 +133,25 @@ Réglages facultatifs dans `config.json` :
 n'est pas un abonnement). La date de référence est la dernière transaction
 des livres, jamais l'horloge.
 
-Ce qu'il sait reconnaître : un logiciel facturé en devise, dont le montant
-en CAD bouge un peu avec le taux (ni « variable » ni fausse hausse) ; un
-changement de forfait (le nouveau prix devient le coût annuel) ; deux
-abonnements facturés sous le même nom à des dates différentes. Ce qu'il lui
-faut : trois paiements pour un mensuel, deux pour un trimestriel ou un
-annuel. Une prime d'assurance annuelle n'apparaît donc qu'après un an de
-livres.
+Ce qu'il sait reconnaître :
+
+- un logiciel facturé en devise, dont le montant en CAD bouge un peu avec
+  le taux (ni « variable » ni fausse hausse) ;
+- un changement de forfait (le nouveau prix devient le coût annuel), et
+  l'ancien forfait affiché à part, arrêté ; un supplément d'usage facturé
+  une fois sous le même nom ne casse pas la série ;
+- deux abonnements facturés sous le même nom à des dates différentes ;
+- une description qui change un peu (« Logiciel » puis « Logiciel
+  (Éditeur Inc) ») : le texte entre parenthèses est ignoré ;
+- un trou dans l'historique : seule compte la suite régulière la plus
+  récente.
+
+« Arrêté » se juge à la dernière date du compte qui paie : une carte dont le
+relevé du mois n'est pas encore importé ne fait pas de faux arrêts. Ce
+qu'il lui faut : trois paiements pour un mensuel ou un trimestriel, deux
+pour un annuel (à quelques jours de la même date, montants à ±10 % ; deux
+achats au même commerce à un an d'écart ne suffisent pas). Une prime
+d'assurance annuelle n'apparaît donc qu'après un an de livres.
 
 ## Ce qui ne bouge pas
 

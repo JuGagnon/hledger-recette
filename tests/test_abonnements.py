@@ -90,6 +90,45 @@ class TestAbonnements(unittest.TestCase):
                        tx(date(2026, 4, 2), "Assurance Exemple", "955", "Expenses:Assurances")])
         self.assertEqual((r.periode, r.cout_annuel, r.prochain), ("annuel", D("955"), date(2027, 4, 2)))
 
+    def test_parentheses_retirees(self):
+        self.assertEqual(cle("Logiciel Exemple"), cle("Logiciel Exemple (Éditeur Inc)"))
+        self.assertEqual(cle("Musique (12.00 USD @ 1.38)"), cle("Musique"))
+
+    def test_trou_dans_l_historique(self):
+        """Un vieil abonnement, un an sans rien, puis le forfait actuel : reconnu
+        (et l'ancien prix affiché à part, arrêté)."""
+        txs = [tx(date(2024, m, 5), "Musique en ligne", "8.99") for m in (1, 2, 3)] + \
+            mensuel("Musique en ligne", ["10.99"] * 3)
+        actuel, ancien = detecter(txs)
+        self.assertEqual((actuel.dernier, len(actuel.paiements), actuel.changement, actuel.actif),
+                         (D("10.99"), 3, None, True))
+        self.assertEqual((ancien.dernier, ancien.actif), (D("8.99"), False))
+
+    def test_supplement_d_usage(self):
+        """Un supplément facturé une fois sous le même nom ne casse pas la série."""
+        txs = [tx(date(2025, 12, 5), "Logiciel Exemple", "48.20")] + mensuel("Logiciel Exemple", ["22.00"] * 3)
+        r, = detecter(txs)
+        self.assertEqual((r.dernier, len(r.paiements), r.changement), (D("22.00"), 3, None))
+
+    def test_forfait_resilie_visible(self):
+        """Un forfait résilié sous le même nom qu'un forfait actif : affiché arrêté."""
+        txs = mensuel("Logiciel Exemple", ["44.00"] * 3, jour=20) + mensuel("Logiciel Exemple", ["15.00"] * 6, jour=9)
+        rs = {r.dernier: r.actif for r in detecter(txs)}
+        self.assertEqual(rs, {D("15.00"): True, D("44.00"): False})
+
+    def test_arret_juge_au_compte_payeur(self):
+        """La carte n'a pas encore son relevé de juin : pas de faux arrêt."""
+        carte = [Transaction(date=date(2026, m, 5), description="Musique en ligne", fichier=Path("t"),
+                             postings=[Posting("Expenses:Loisirs:Abonnements", D("10.99"), "CAD"),
+                                       Posting("Liabilities:Carte", D("-10.99"), "CAD")]) for m in (1, 2, 3, 4)]
+        r, = detecter(carte + [tx(date(2026, 6, 28), "Épicerie du Coin", "80")])
+        self.assertTrue(r.actif)
+
+    def test_coincidence_annuelle_ecartee(self):
+        """Deux achats au même commerce à un an d'écart, montants différents : rien."""
+        self.assertEqual(detecter([tx(date(2025, 6, 2), "Bistro du Port", "42.10"),
+                                   tx(date(2026, 6, 1), "Bistro du Port", "61.75")]), [])
+
     def test_fin_de_mois(self):
         self.assertEqual(ajouter_mois(date(2026, 1, 31), 1), date(2026, 2, 28))
 

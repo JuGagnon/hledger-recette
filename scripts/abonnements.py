@@ -20,6 +20,13 @@ utile pour vérifier qu'un abonnement résilié l'est vraiment.
 La date de référence est la dernière transaction des livres, jamais
 l'horloge : le rapport ne change que si les livres changent.
 
+Seule compte la suite régulière la plus récente : un mois manquant dans
+l'historique ne masque pas l'abonnement actuel. Il faut trois paiements
+pour un mensuel ou un trimestriel, deux pour un annuel (à quelques jours de
+la même date, montants à ±10 %). « Arrêté » se juge à la dernière date du
+compte qui paie : une carte dont le dernier relevé n'est pas encore importé
+ne fait pas de faux arrêts.
+
 Réglages facultatifs, config.json → « abonnements » :
     "ignorer":        motifs regex de descriptions à écarter (ex. retraits au guichet)
     "min_occurrences": nombre minimal de paiements mensuels (défaut 3)
@@ -40,19 +47,26 @@ from typing import Dict, List, Optional
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 # Périodes reconnues : nom, mois entre deux paiements, écart toléré (jours)
-# sur l'intervalle, marge avant de déclarer le paiement arrêté (jours).
+# sur l'intervalle, nombre minimal de paiements, marge avant de déclarer le
+# paiement arrêté (jours). Un renouvellement annuel tombe à quelques jours
+# près à la même date : la fenêtre étroite écarte deux visites au même
+# commerce à un an d'écart.
 PERIODES = (
-    ("mensuel", 1, (25, 35), 10),
-    ("trimestriel", 3, (85, 97), 20),
-    ("annuel", 12, (350, 380), 30),
+    ("mensuel", 1, (25, 35), 3, 10),
+    ("trimestriel", 3, (85, 97), 3, 20),
+    ("annuel", 12, (358, 372), 2, 30),
 )
+PAR_AN = {"mensuel": 12, "trimestriel": 4, "annuel": 1}
 # Montants à ±3 % l'un de l'autre : le même prix. La marge absorbe un
 # abonnement facturé en devise, dont le montant en CAD bouge avec le taux.
 ECART_FIXE = Decimal("0.03")
-# Deux paiements du même nom dont les montants diffèrent de plus de 30 % et
-# qui ne se suivent pas sont deux abonnements distincts (ex. un forfait et un
-# supplément facturés à d'autres dates sous le même nom).
-ECART_GROUPE = Decimal("0.30")
+# Paiements du même nom à plus de 10 % l'un de l'autre, hors de la série
+# principale : peut-être un autre abonnement (second forfait, forfait résilié).
+ECART_GROUPE = Decimal("0.10")
+# Une série de deux paiements seulement (annuel) : montants à ±10 %.
+ECART_DEUX = Decimal("0.10")
+# D'un paiement au suivant, au-delà de 25 % : un saut de prix.
+ECART_SAUT = Decimal("0.25")
 
 
 @dataclass
@@ -73,7 +87,7 @@ class Recurrent:
 
     @property
     def cout_annuel(self) -> Decimal:
-        par_an = {"mensuel": 12, "trimestriel": 4, "annuel": 1}[self.periode]
+        par_an = PAR_AN[self.periode]
         if self.fixe:
             return self.dernier * par_an
         recents = [m for _, m in self.paiements[-par_an:]]
@@ -82,8 +96,11 @@ class Recurrent:
 
 def cle(description: str) -> str:
     """Clé de regroupement : sans accents, minuscules, sans chiffres ni
-    ponctuation (numéros de référence, dates, villes à code)."""
-    s = unicodedata.normalize("NFKD", description)
+    ponctuation (numéros de référence, dates, villes à code), sans le texte
+    entre parenthèses : « Logiciel » et « Logiciel (Éditeur Inc) », ou une
+    conversion « (23.00 USD @ 1.43) », donnent la même clé."""
+    s = re.sub(r"\([^)]*\)", " ", description)
+    s = unicodedata.normalize("NFKD", s)
     s = "".join(c for c in s if not unicodedata.combining(c)).casefold()
     s = re.sub(r"[^a-z]+", " ", s)
     return " ".join(s.split())
@@ -95,12 +112,8 @@ def ajouter_mois(d: date, n: int) -> date:
     return date(a, m, min(d.day, calendar.monthrange(a, m)[1]))
 
 
-def _periode(dates: List[date]):
-    ecarts = [(b - a).days for a, b in zip(dates, dates[1:])]
-    for nom, mois, (bas, haut), marge in PERIODES:
-        if ecarts and all(bas <= e <= haut for e in ecarts):
-            return nom, mois, marge
-    return None
+def _proches(a: Decimal, b: Decimal, ecart: Decimal) -> bool:
+    return abs(a - b) <= max(a, b) * ecart
 
 
 def detecter(txs, devise="CAD", exclus=(), ignorer=(), min_occurrences=3) -> List[Recurrent]:
@@ -108,38 +121,78 @@ def detecter(txs, devise="CAD", exclus=(), ignorer=(), min_occurrences=3) -> Lis
     Expenses positifs) dans `devise`, hors comptes `exclus` et leurs sous-comptes."""
     motifs = [re.compile(m, re.I) for m in ignorer]
     groupes: Dict[str, list] = {}
+    # Dernière date vue de chaque compte payeur : le relevé d'une carte peut
+    # s'arrêter avant celui du compte chèque, et un abonnement payé par cette
+    # carte n'est pas « arrêté » pour autant.
+    references: Dict[Optional[str], date] = {}
     reference = None
     for t in txs:
         reference = t.date if reference is None or t.date > reference else reference
+        for p in t.postings:
+            if not p.compte.startswith("Expenses") and t.date > references.get(p.compte, date.min):
+                references[p.compte] = t.date
         if any(m.search(t.description) for m in motifs):
             continue
+        payeur = next((p.compte for p in t.postings if not p.compte.startswith("Expenses")), None)
         for p in t.postings:
             if (p.compte.startswith("Expenses") and p.montant is not None and p.montant > 0
                     and p.devise == devise and not any(p.compte == x or p.compte.startswith(x + ":") for x in exclus)):
-                groupes.setdefault(cle(t.description), []).append((t.date, p.montant, t.description, p.compte))
+                groupes.setdefault(cle(t.description), []).append(
+                    (t.date, p.montant, t.description, p.compte, payeur))
+    references[None] = reference
 
     out = []
     for lignes in groupes.values():
         # Deux paiements le même jour (achat en deux temps) comptent pour un.
         par_jour: Dict[date, list] = {}
-        for d, m, desc, compte in sorted(lignes, key=lambda x: x[0]):
-            par_jour.setdefault(d, [d, Decimal(0), desc, compte])[1] += m
+        for d, m, desc, compte, payeur in sorted(lignes, key=lambda x: x[0]):
+            par_jour.setdefault(d, [d, Decimal(0), desc, compte, payeur])[1] += m
         lignes = sorted(par_jour.values(), key=lambda x: x[0])
-        r = _serie(lignes, reference, min_occurrences)
+        trouves = []
+        suite, r = _serie(lignes, references, min_occurrences)
         if r is not None:
-            out.append(r)
-            continue
-        # Irrégulier en bloc : peut-être deux abonnements sous le même nom.
+            trouves.append(r)
+            pris = {id(x) for x in suite}
+            lignes = [x for x in lignes if id(x) not in pris]
+        # Le reste : peut-être d'autres abonnements sous le même nom (un
+        # second forfait, un forfait résilié). Pas d'annuel ici : dans un
+        # commerce fréquenté, deux achats du même montant à un an d'écart
+        # sont une coïncidence. Un groupe au prix d'une série déjà trouvée
+        # n'en est que l'historique.
         for sous in _par_montant(lignes):
-            r = _serie(sous, reference, min_occurrences)
+            if any(_proches(sous[-1][1], t.dernier, ECART_GROUPE) for t in trouves):
+                continue
+            _s, r = _serie(sous, references, min_occurrences, PERIODES[:2])
             if r is not None:
-                out.append(r)
+                trouves.append(r)
+        out.extend(trouves)
     out.sort(key=lambda r: (not r.actif, -r.cout_annuel, r.description))
     return out
 
 
-def _proches(a: Decimal, b: Decimal, ecart: Decimal) -> bool:
-    return abs(a - b) <= max(a, b) * ecart
+def _suite_reguliere(lignes, bas, haut):
+    """Les derniers paiements, en remontant depuis le plus récent tant que
+    l'intervalle reste dans la fenêtre : un trou ou un vieil historique
+    n'empêche pas de reconnaître l'abonnement actuel.
+
+    Un saut de montant (plus de ECART_SAUT d'un paiement au suivant) n'est
+    accepté qu'une fois, et seulement si l'ancien prix tenait au moins deux
+    paiements réguliers : c'est un changement de forfait. Sinon, le paiement
+    d'avant est un supplément facturé sous le même nom (l'usage en sus d'un
+    forfait, par exemple), et la suite s'arrête là."""
+    def regulier(a, b):
+        return bas <= (b[0] - a[0]).days <= haut
+
+    k, saute = len(lignes) - 1, False
+    while k > 0 and regulier(lignes[k - 1], lignes[k]):
+        if not _proches(lignes[k - 1][1], lignes[k][1], ECART_SAUT):
+            ancien_stable = (k >= 2 and regulier(lignes[k - 2], lignes[k - 1])
+                             and _proches(lignes[k - 2][1], lignes[k - 1][1], ECART_SAUT))
+            if saute or not ancien_stable:
+                break
+            saute = True
+        k -= 1
+    return lignes[k:]
 
 
 def _par_montant(lignes) -> List[list]:
@@ -154,19 +207,24 @@ def _par_montant(lignes) -> List[list]:
     return [sorted(g, key=lambda x: x[0]) for g in groupes if len(g) >= 2]
 
 
-def _serie(lignes, reference, min_occurrences) -> Optional[Recurrent]:
-    """lignes : [date, montant, description, compte] triées par date."""
-    dates = [x[0] for x in lignes]
-    p = _periode(dates)
-    if p is None:
-        return None
-    nom, mois, marge = p
-    if len(lignes) < (min_occurrences if nom == "mensuel" else 2):
-        return None
-    montants = [x[1] for x in lignes]
+def _serie(lignes, references, min_occurrences, periodes=PERIODES):
+    """lignes : [date, montant, description, compte, payeur] triées par date.
+    Renvoie (paiements retenus, Recurrent) ou (None, None)."""
+    for nom, mois, (bas, haut), minimum, marge in periodes:
+        suite = _suite_reguliere(lignes, bas, haut)
+        if nom == "mensuel":
+            minimum = min_occurrences
+        if len(suite) < minimum:
+            continue
+        if len(suite) == 2 and not _proches(suite[0][1], suite[1][1], ECART_DEUX):
+            continue
+        break
+    else:
+        return None, None
+    montants = [x[1] for x in suite]
     dernier = montants[-1]
-    r = Recurrent(description=lignes[-1][2], compte=lignes[-1][3], periode=nom,
-                  paiements=[(x[0], x[1]) for x in lignes])
+    r = Recurrent(description=suite[-1][2], compte=suite[-1][3], periode=nom,
+                  paiements=[(x[0], x[1]) for x in suite])
     # Le prix actuel : les derniers paiements proches du dernier montant.
     n = 0
     while n < len(montants) and _proches(montants[-1 - n], dernier, ECART_FIXE):
@@ -177,9 +235,9 @@ def _serie(lignes, reference, min_occurrences) -> Optional[Recurrent]:
             r.changement = (dernier - avant[-1]) / avant[-1]   # un palier : le prix a changé
         else:
             r.fixe = False                                     # le montant bouge sans cesse
-    r.prochain = ajouter_mois(dates[-1], mois)
-    r.actif = reference <= r.prochain + timedelta(days=marge)
-    return r
+    r.prochain = ajouter_mois(suite[-1][0], mois)
+    r.actif = references[suite[-1][4]] <= r.prochain + timedelta(days=marge)
+    return suite, r
 
 
 def _remarques(r) -> List[str]:

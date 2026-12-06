@@ -136,12 +136,24 @@ Optional settings in `config.json`:
 is not a subscription). The reference date is the last transaction in the
 books, never the clock.
 
-What it recognizes: software billed in a foreign currency, whose CAD amount
-moves a little with the exchange rate (neither "variable" nor a false price
-increase); a plan change (the new price becomes the yearly cost); two
-subscriptions billed under the same name on different dates. What it needs:
-three payments for a monthly charge, two for a quarterly or yearly one. A
-yearly insurance premium therefore only shows up after a year of books.
+What it recognizes:
+
+- software billed in a foreign currency, whose CAD amount moves a little
+  with the exchange rate (neither "variable" nor a false price increase);
+- a plan change (the new price becomes the yearly cost), with the old plan
+  shown separately as stopped; a one-off usage charge billed under the same
+  name does not break the series;
+- two subscriptions billed under the same name on different dates;
+- a description that changes slightly ("Software", then "Software
+  (Publisher Inc)"): text in parentheses is ignored;
+- a gap in the history: only the most recent regular run counts.
+
+"Stopped" is judged against the last date of the paying account: a card
+whose statement for the month is not imported yet does not cause false
+stops. What it needs: three payments for a monthly or quarterly charge, two
+for a yearly one (within a few days of the same date, amounts within 10%;
+two purchases at the same shop a year apart are not enough). A yearly
+insurance premium therefore only shows up after a year of books.
 
 ## What doesn't move
 
