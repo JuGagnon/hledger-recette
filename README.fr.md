@@ -58,6 +58,14 @@ python3 scripts/classer.py --import            # rangés par leur contenu, puis 
 git clean -fdX && git clean -fd exemples/      # remettre la démo à zéro
 ```
 
+Et pour vos placements, le module fiscal (gains en capital, perte apparente,
+quoi vendre avant le 31 décembre) :
+
+```bash
+python3 scripts/fiscal_calculer.py --dossier exemples/fiscal --annee 2026 --au 2026-12-07 --brouillon
+python3 -m unittest discover -s tests -t .     # tests du module fiscal
+```
+
 ## Structure
 
 ```
@@ -79,9 +87,15 @@ git clean -fdX && git clean -fd exemples/      # remettre la démo à zéro
 │   ├── classer.py           range _INBOX/ en reconnaissant le CONTENU des fichiers
 │   ├── invariants.py        contrôles après chaque import
 │   ├── verifier_regles.py   aide à vider Expenses:Divers
-│   └── tableau_de_bord.py   page HTML autonome
+│   ├── tableau_de_bord.py   page HTML autonome
+│   ├── fiscal/              module fiscal : PBR, perte apparente, déclencheurs (fonctions pures)
+│   ├── fiscal_calculer.py   gains en capital de l'année + quoi faire avant le 31 décembre
+│   └── fiscal_taux.py       taux de change de la Banque du Canada (seul accès réseau)
+├── fiscal/parametres/       calendriers de bourse, taux d'inclusion (à relire chaque année)
 ├── modeles/                 squelettes à copier : parser_modele.py, section_modele.py
-├── exemples/                générateur + relevés fictifs (Banque Exemple, Carte Exemple)
+├── exemples/                générateur + relevés fictifs (Banque Exemple, Carte Exemple),
+│                            exemples/fiscal/ : placements fictifs (Courtier Exemple)
+├── tests/                   tests unitaires (python3 -m unittest discover -s tests -t .)
 ├── docs/                    la méthode en détail (voir ci-dessous)
 └── CLAUDE.md.example        consignes pour travailler avec un assistant IA
 ```
@@ -97,6 +111,7 @@ git clean -fdX && git clean -fd exemples/      # remettre la démo à zéro
 | [docs/categorisation.md](docs/categorisation.md) | Écrire les règles, vider Divers, recatégoriser sans rien casser. |
 | [docs/routine_mensuelle.md](docs/routine_mensuelle.md) | Les 10 minutes par mois une fois tout en place. |
 | [docs/notes_institutions.md](docs/notes_institutions.md) | Pièges connus de relevés de banques canadiennes. |
+| [docs/fiscal.md](docs/fiscal.md) | Module fiscal : PBR, gains en capital, perte apparente, déclencheurs de fin d'année. |
 | [docs/travailler_avec_une_ia.md](docs/travailler_avec_une_ia.md) | Faire écrire parsers et règles par un assistant (Claude Code, etc.). |
 
 ## ⚠️ Vos données ne vont PAS dans ce dépôt public

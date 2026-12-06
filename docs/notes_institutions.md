@@ -48,6 +48,27 @@ intérêts, paiement minimum) qui ressemblent à des transactions.
 - Les valeurs de marché ne vont pas dans les livres : `valeur_nette` dans
   la config.
 
+Pour le [module fiscal](fiscal.md), le parser d'un courtier traduit ses
+relevés en `operations.csv` et `avoirs.csv`. Points à vérifier sur chaque
+nouveau courtier (et à noter dans son profil) :
+
+- **Montants nets ou bruts.** Le montant d'une opération sur option est
+  souvent NET des frais (achat : prime + frais ; vente : prime − frais). Le
+  fichier canonique veut le brut et les frais à part.
+- **Date de règlement.** Certains relevés ne donnent que la date
+  d'opération : laissez `date_reglement` vide, elle sera calculée. S'il donne
+  les deux, recopiez-les : un écart avec le calendrier révèle un férié oublié.
+- **Symboles d'options.** Un relevé peut écrire une option en symbole OCC
+  (`EXU 260717C00055000` : échéance 2026-07-17, call, exercice 55). Convertissez
+  en `EXU|C|55|2026-07-17`, la même forme partout.
+- **Décimales.** Fractions achetées à 4 décimales, vente totale affichée à
+  3 : un résidu reste. Le module l'ignore en compte enregistré sous
+  0,001 part.
+- **Positions.** Le relevé mensuel liste les avoirs par compte, titres
+  prêtés compris : c'est `avoirs.csv`, qui sert au rapprochement. Un écart
+  de quantité bloque le titre jusqu'à ce que l'opération manquante soit
+  trouvée.
+
 ## Régimes collectifs d'employeur (REER collectif, RPDB)
 
 Relevés PDF trimestriels ou annuels. Vous pouvez inscrire les cotisations

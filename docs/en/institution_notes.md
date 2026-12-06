@@ -48,6 +48,27 @@ minimum payment) that look like transactions.
   separate from the investment accounts.
 - Market values do not go in the books: `valeur_nette` in the config.
 
+For the [tax module](tax.md), a broker's parser translates its statements
+into `operations.csv` and `avoirs.csv`. Things to check for each new broker
+(and to record in its profile):
+
+- **Net or gross amounts.** The amount of an option trade is often NET of
+  fees (buy: premium + fees; sell: premium − fees). The canonical file wants
+  the gross amount, with fees separate.
+- **Settlement date.** Some statements only give the trade date: leave
+  `date_reglement` empty and it will be computed. If the statement gives
+  both, copy both: a mismatch with the calendar reveals a missed holiday.
+- **Option symbols.** A statement may write an option as an OCC symbol
+  (`EXU 260717C00055000`: expiry 2026-07-17, call, strike 55). Convert it to
+  `EXU|C|55|2026-07-17`, the same form everywhere.
+- **Decimals.** Fractions bought to 4 decimals, full sale shown to 3: a
+  residue remains. The module ignores it in registered accounts below
+  0.001 units.
+- **Holdings.** The monthly statement lists holdings per account, lent
+  securities included: that is `avoirs.csv`, used for reconciliation. A
+  quantity mismatch blocks the security until the missing transaction is
+  found.
+
 ## Employer group plans (group RRSP, DPSP)
 
 Quarterly or annual PDF statements. You can record contributions (employee

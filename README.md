@@ -63,6 +63,14 @@ python3 scripts/classer.py --import            # filed by their content, then im
 git clean -fdX && git clean -fd exemples/      # reset the demo
 ```
 
+And for your investments, the tax module (capital gains, superficial losses,
+what to sell before December 31):
+
+```bash
+python3 scripts/fiscal_calculer.py --dossier exemples/fiscal --annee 2026 --au 2026-12-07 --brouillon
+python3 -m unittest discover -s tests -t .     # tax module tests
+```
+
 ## Layout
 
 ```
@@ -84,9 +92,15 @@ git clean -fdX && git clean -fd exemples/      # reset the demo
 │   ├── classer.py           files _INBOX/ by recognizing each file's CONTENT
 │   ├── invariants.py        checks to run after every import
 │   ├── verifier_regles.py   helps empty Expenses:Divers
-│   └── tableau_de_bord.py   self-contained HTML dashboard
+│   ├── tableau_de_bord.py   self-contained HTML dashboard
+│   ├── fiscal/              tax module: ACB, superficial losses, triggers (pure functions)
+│   ├── fiscal_calculer.py   the year's capital gains + what to do before December 31
+│   └── fiscal_taux.py       Bank of Canada exchange rates (the only network access)
+├── fiscal/parametres/       market calendars, inclusion rate (to review every year)
 ├── modeles/                 templates to copy: parser_modele.py, section_modele.py
-├── exemples/                generator + fictional statements (Banque Exemple, Carte Exemple)
+├── exemples/                generator + fictional statements (Banque Exemple, Carte Exemple),
+│                            exemples/fiscal/: fictional investments (Courtier Exemple)
+├── tests/                   unit tests (python3 -m unittest discover -s tests -t .)
 ├── docs/                    the method in detail (French; English in docs/en/)
 └── CLAUDE.md.example        instructions for working with an AI assistant
 ```
@@ -102,6 +116,7 @@ git clean -fdX && git clean -fd exemples/      # reset the demo
 | [docs/en/categorization.md](docs/en/categorization.md) | Writing rules, emptying Divers, re-categorizing without breaking anything. |
 | [docs/en/monthly_routine.md](docs/en/monthly_routine.md) | The 10 minutes a month once everything is in place. |
 | [docs/en/institution_notes.md](docs/en/institution_notes.md) | Known pitfalls of Canadian bank statements. |
+| [docs/en/tax.md](docs/en/tax.md) | Tax module: ACB, capital gains, superficial losses, year-end triggers. |
 | [docs/en/working_with_ai.md](docs/en/working_with_ai.md) | Having an assistant (Claude Code, etc.) write parsers and rules. |
 
 ## ⚠️ Your data does NOT go in this public repository

@@ -123,3 +123,22 @@ Tenez un `CHANGELOG.md` dans votre copie privée : date, ce qui a changé et
 pourquoi (« règle X déplacée avant Y : les achats Z tombaient dans
 Restaurants »). Dans six mois, c'est la seule mémoire du *pourquoi*.
 Régénérez ensuite le tableau de bord.
+
+## 11. Fiscalité : un chiffre douteux se bloque, il ne s'affiche pas
+
+Un gain en capital faux ne se voit pas : il a l'air aussi propre qu'un juste.
+Le [module fiscal](fiscal.md) applique donc trois règles.
+
+- **Chaque nombre porte un statut** (`bloque` < `provisoire` < `estime` <
+  `confirme` < `rapproche`) et un total prend le plus faible de ses parties.
+- **Plutôt bloquer que deviner.** Une quantité qui ne concorde pas avec le
+  relevé, un taux manquant, un regroupement sans ratio : le titre ne produit
+  aucun chiffre, seulement la raison. Le total de l'année est marqué
+  incomplet.
+- **Ce qui change chaque année est relu par un humain.** Jours fériés,
+  taux d'inclusion : chaque valeur porte sa source et
+  `verifie_par_humain`. Tant qu'il est faux, les résultats qui en dépendent
+  restent en brouillon.
+
+Et le calcul ne lit jamais l'horloge (`--au` obligatoire) : refait dans un
+an sur les mêmes fichiers, il donne les mêmes octets.

@@ -1,0 +1,10 @@
+date,compte,titre,quantite,valeur_cad
+2026-06-30,Courtier:Marge,EXA,60,1080.00
+2026-06-30,Courtier:Marge,EXU,30,1650.00
+2026-06-30,Courtier:Marge,EXO,30,660.00
+2026-06-30,Courtier:Marge,EXU|C|55|2026-07-17,1,12.00
+2026-06-30,Courtier:CELI,EXU,10,550.00
+2026-11-30,Courtier:Marge,EXA,65.4321,1150.00
+2026-11-30,Courtier:Marge,EXU,30,1500.00
+2026-11-30,Courtier:Marge,EXO,30,700.00
+2026-11-30,Courtier:CELI,EXU,10.0627,503.00

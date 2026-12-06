@@ -125,3 +125,21 @@ Keep a `CHANGELOG.md` in your private copy: date, what changed and why
 ("rule X moved before Y: Z purchases were landing in Restaurants"). Six
 months from now it is the only memory of the *why*. Then regenerate the
 dashboard.
+
+## 11. Taxes: a doubtful number is blocked, not displayed
+
+A wrong capital gain is invisible: it looks just as tidy as a right one. The
+[tax module](tax.md) therefore applies three rules.
+
+- **Every number carries a status** (`bloque` < `provisoire` < `estime` <
+  `confirme` < `rapproche`), and a total takes the weakest of its parts.
+- **Block rather than guess.** A quantity that does not match the
+  statement, a missing rate, a consolidation without a ratio: the security
+  produces no figure, only the reason. The year's total is flagged
+  incomplete.
+- **What changes every year is reviewed by a human.** Holidays, the
+  inclusion rate: every value carries its source and `verifie_par_humain`.
+  While it is false, the results that depend on it stay drafts.
+
+And the calculation never reads the clock (`--au` is required): rerun a year
+later on the same files, it gives the same bytes.

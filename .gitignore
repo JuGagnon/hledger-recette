@@ -11,6 +11,7 @@ journal/imports.journal
 tableau_de_bord.html
 /sources/
 exemples/sources/_INBOX/
+fiscal/donnees/
 # Relevés hors du dossier d'exemples, où qu'ils soient
 *.pdf
 !exemples/sources/**/*.pdf
@@ -18,6 +19,9 @@ exemples/sources/_INBOX/
 *.ofx
 *.qfx
 # ── fin du bloc ──────────────────────────────────────────────────────────────
+
+# Sorties générées du module fiscal (dossier de démo compris)
+sorties/
 
 # Python / système
 __pycache__/

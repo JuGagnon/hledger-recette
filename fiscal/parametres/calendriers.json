@@ -1,0 +1,103 @@
+{
+ "schema": 1,
+ "description": "Calendriers de bourse et de règlement par marché, pour D5 et D6 (docs/fiscal.md). Une date hors des années listées bloque le calcul qui en dépend : ajoutez l'année suivante avant décembre. Chaque valeur porte verifie_par_humain : tant qu'il vaut false, les déclencheurs ne s'affichent qu'avec --brouillon. Relisez les dates contre la source, puis passez-le à true.",
+ "annees": [
+  2026,
+  2027
+ ],
+ "marches": {
+  "ca": {
+   "nom": "Bourse de Toronto (TSX), règlement CDS",
+   "reglement_jours": {
+    "valeur": 1,
+    "source": "https://www.tsx.com/en/trading/calendars-and-trading-hours/calendar (Settlement Schedule)",
+    "verifie_par_humain": false,
+    "note": "T+1 depuis mai 2024."
+   },
+   "fermetures_bourse": {
+    "valeur": {
+     "2026-01-01": "Jour de l'An",
+     "2026-02-16": "Fête de la famille",
+     "2026-04-03": "Vendredi saint",
+     "2026-05-18": "Fête de la Reine (Victoria)",
+     "2026-07-01": "Fête du Canada",
+     "2026-08-03": "Congé civique",
+     "2026-09-07": "Fête du Travail",
+     "2026-10-12": "Action de grâce",
+     "2026-12-25": "Noël",
+     "2026-12-28": "Lendemain de Noël (reporté)",
+     "2027-01-01": "Jour de l'An",
+     "2027-02-15": "Fête de la famille",
+     "2027-03-26": "Vendredi saint",
+     "2027-05-24": "Fête de la Reine (Victoria)",
+     "2027-07-01": "Fête du Canada",
+     "2027-08-02": "Congé civique",
+     "2027-09-06": "Fête du Travail",
+     "2027-10-11": "Action de grâce",
+     "2027-12-27": "Noël (reporté)",
+     "2027-12-28": "Lendemain de Noël (reporté)"
+    },
+    "source": "https://www.tsx.com/en/trading/calendars-and-trading-hours/calendar",
+    "verifie_par_humain": false,
+    "note": "Fériés canadiens seulement : un férié américain ne ferme pas la TSX."
+   },
+   "fermetures_reglement": {
+    "valeur": {
+     "2026-09-30": "Journée nationale de la vérité et de la réconciliation (férié bancaire)",
+     "2026-11-11": "Jour du Souvenir (férié bancaire)",
+     "2027-09-30": "Journée nationale de la vérité et de la réconciliation (férié bancaire)",
+     "2027-11-11": "Jour du Souvenir (férié bancaire)"
+    },
+    "source": "https://www.tsx.com/en/trading/calendars-and-trading-hours/calendar (Settlement Schedule, Banking Holidays)",
+    "verifie_par_humain": false,
+    "note": "Bourse ouverte, aucun règlement (fériés bancaires)."
+   }
+  },
+  "us": {
+   "nom": "Bourses américaines (NYSE, Nasdaq, options), règlement DTC",
+   "reglement_jours": {
+    "valeur": 1,
+    "source": "SEC, règle 15c6-1 modifiée : T+1 depuis le 28 mai 2024",
+    "verifie_par_humain": false,
+    "note": "Vérifiable sur vos propres relevés : date d'opération et date de règlement d'un achat en USD."
+   },
+   "fermetures_bourse": {
+    "valeur": {
+     "2026-01-01": "New Year's Day",
+     "2026-01-19": "Martin Luther King Jr. Day",
+     "2026-02-16": "Washington's Birthday",
+     "2026-04-03": "Good Friday",
+     "2026-05-25": "Memorial Day",
+     "2026-06-19": "Juneteenth",
+     "2026-07-03": "Independence Day (observed)",
+     "2026-09-07": "Labor Day",
+     "2026-11-26": "Thanksgiving Day",
+     "2026-12-25": "Christmas Day",
+     "2027-01-01": "New Year's Day",
+     "2027-01-18": "Martin Luther King Jr. Day",
+     "2027-02-15": "Washington's Birthday",
+     "2027-03-26": "Good Friday",
+     "2027-05-31": "Memorial Day",
+     "2027-06-18": "Juneteenth (observed)",
+     "2027-07-05": "Independence Day (observed)",
+     "2027-09-06": "Labor Day",
+     "2027-11-25": "Thanksgiving Day",
+     "2027-12-24": "Christmas Day (observed)"
+    },
+    "source": "https://www.nyse.com/markets/hours-calendars",
+    "verifie_par_humain": false
+   },
+   "fermetures_reglement": {
+    "valeur": {
+     "2026-10-12": "Columbus Day",
+     "2026-11-11": "Veterans Day",
+     "2027-10-11": "Columbus Day",
+     "2027-11-11": "Veterans Day"
+    },
+    "source": "https://www.federalreserve.gov/aboutthefed/k8.htm (fériés de la Réserve fédérale)",
+    "verifie_par_humain": false,
+    "note": "Bourse ouverte, aucun règlement : Columbus Day et Veterans Day."
+   }
+  }
+ }
+}

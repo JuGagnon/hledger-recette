@@ -1,0 +1,9 @@
+{
+ "schema": 1,
+ "annee": 2026,
+ "taux_inclusion": {
+  "valeur": "0.5",
+  "source": "ARC, guide T4037 (Gains en capital). La hausse aux 2/3 annoncée en 2024 a été annulée en mars 2025 : vérifiez la règle en vigueur pour l'année.",
+  "verifie_par_humain": false
+ }
+}
