@@ -39,7 +39,7 @@ Monthly PDF statements, generally readable with `parser_pdf_carte` once the
 regexes are tuned. Watch out for summary sections (points, interest,
 minimum payment) that look like transactions.
 
-## Online brokers (e.g. Wealthsimple)
+## Online brokers
 
 - Monthly CSV exports of transactions per account (TFSA, RRSP,
   non-registered…). Fractional purchases may appear as several lines for a

@@ -205,7 +205,7 @@ them for zeros. `provenance` gives the SHA-256 of every input file.
 2. Write one parser per broker that produces `operations.csv` and
    `avoirs.csv` from its statements (see
    [writing_a_parser.md](writing_a_parser.md) and the broker quirks in
-   [institution_notes.md](institution_notes.md#online-brokers-eg-wealthsimple)).
+   [institution_notes.md](institution_notes.md#online-brokers)).
 3. Download the rates: `python3 scripts/fiscal_taux.py 2025 2026 --dossier fiscal/donnees`.
 4. Review `fiscal/parametres/` and set `verifie_par_humain` to `true`.
 5. Run the calculation for a year **already filed** and compare it with your

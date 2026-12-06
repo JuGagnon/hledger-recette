@@ -204,7 +204,7 @@ zéros. `provenance` donne l'empreinte SHA-256 de chaque fichier d'entrée.
 2. Écrivez un parser par courtier qui produit `operations.csv` et
    `avoirs.csv` à partir de ses relevés (voir
    [ecrire_un_parser.md](ecrire_un_parser.md) et les particularités de
-   courtiers dans [notes_institutions.md](notes_institutions.md#courtiers-en-ligne-ex-wealthsimple)).
+   courtiers dans [notes_institutions.md](notes_institutions.md#courtiers-en-ligne)).
 3. Téléchargez les taux : `python3 scripts/fiscal_taux.py 2025 2026 --dossier fiscal/donnees`.
 4. Relisez `fiscal/parametres/` et passez `verifie_par_humain` à `true`.
 5. Lancez le calcul pour une année **déjà déclarée** et comparez avec votre

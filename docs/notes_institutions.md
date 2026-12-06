@@ -38,7 +38,7 @@ Relevés PDF mensuels, généralement lisibles avec `parser_pdf_carte` après
 mise au point des regex. Surveillez les sections récapitulatives (points,
 intérêts, paiement minimum) qui ressemblent à des transactions.
 
-## Courtiers en ligne (ex. Wealthsimple)
+## Courtiers en ligne
 
 - Exports CSV mensuels des transactions par compte (CELI, REER, non
   enregistré…). Les achats fractionnés peuvent apparaître en plusieurs lignes
