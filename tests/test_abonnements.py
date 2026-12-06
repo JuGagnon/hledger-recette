@@ -31,7 +31,9 @@ class TestAbonnements(unittest.TestCase):
 
     def test_hausse_de_prix(self):
         r, = detecter(mensuel("Musique en ligne", ["10.99", "10.99", "12.99"]))
-        self.assertAlmostEqual(float(r.hausse), 0.182, places=3)
+        self.assertAlmostEqual(float(r.changement), 0.182, places=3)
+        self.assertTrue(r.fixe)
+        self.assertEqual(r.cout_annuel, D("12.99") * 12)
 
     def test_variable(self):
         r, = detecter(mensuel("Électricité", ["92.10", "85.30", "78.45"]))
@@ -48,7 +50,8 @@ class TestAbonnements(unittest.TestCase):
                        tx(date(2026, 3, 14), "Antivirus Exemple", "64.99"),
                        tx(date(2026, 3, 30), "Autre", "1")])
         self.assertEqual((r.periode, r.prochain, r.cout_annuel), ("annuel", date(2027, 3, 14), D("64.99")))
-        self.assertIsNotNone(r.hausse)
+        self.assertTrue(r.fixe)
+        self.assertGreater(r.changement, 0)
 
     def test_arrete(self):
         txs = mensuel("Musique en ligne", ["10.99"] * 3) + [tx(date(2026, 7, 1), "Épicerie du Coin", "80")]
@@ -64,6 +67,28 @@ class TestAbonnements(unittest.TestCase):
         txs = mensuel("Vol de travail", ["300"] * 3, compte="Expenses:Travail:Remboursable") + \
             mensuel("RETRAIT GAB", ["60"] * 3, compte="Expenses:Divers")
         self.assertEqual(detecter(txs, exclus=["Expenses:Travail"], ignorer=["^RETRAIT GAB"]), [])
+
+    def test_facture_en_devise_sans_fausse_hausse(self):
+        """Montant en CAD qui bouge avec le taux de change : ni variable ni hausse."""
+        r, = detecter(mensuel("Logiciel Exemple", ["27.61", "27.94", "27.35", "28.02", "28.10"], jour=9))
+        self.assertTrue(r.fixe)
+        self.assertIsNone(r.changement)
+
+    def test_changement_de_forfait(self):
+        r, = detecter(mensuel("Logiciel Exemple", ["27.61", "27.94", "27.35", "138.50", "139.10"], jour=9))
+        self.assertTrue(r.fixe)
+        self.assertGreater(r.changement, 3)
+        self.assertEqual(r.cout_annuel, D("139.10") * 12)
+
+    def test_deux_abonnements_meme_nom(self):
+        txs = [tx(date(2026, m, j), "Logiciel Exemple", a) for m in (1, 2, 3) for j, a in ((9, "27.61"), (20, "5.12"))]
+        rs = detecter(txs)
+        self.assertEqual(sorted(r.dernier for r in rs), [D("5.12"), D("27.61")])
+
+    def test_prime_annuelle(self):
+        r, = detecter([tx(date(2025, 4, 2), "Assurance Exemple", "910", "Expenses:Assurances"),
+                       tx(date(2026, 4, 2), "Assurance Exemple", "955", "Expenses:Assurances")])
+        self.assertEqual((r.periode, r.cout_annuel, r.prochain), ("annuel", D("955"), date(2027, 4, 2)))
 
     def test_fin_de_mois(self):
         self.assertEqual(ajouter_mois(date(2026, 1, 31), 1), date(2026, 2, 28))

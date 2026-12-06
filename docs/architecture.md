@@ -133,6 +133,14 @@ Réglages facultatifs dans `config.json` :
 n'est pas un abonnement). La date de référence est la dernière transaction
 des livres, jamais l'horloge.
 
+Ce qu'il sait reconnaître : un logiciel facturé en devise, dont le montant
+en CAD bouge un peu avec le taux (ni « variable » ni fausse hausse) ; un
+changement de forfait (le nouveau prix devient le coût annuel) ; deux
+abonnements facturés sous le même nom à des dates différentes. Ce qu'il lui
+faut : trois paiements pour un mensuel, deux pour un trimestriel ou un
+annuel. Une prime d'assurance annuelle n'apparaît donc qu'après un an de
+livres.
+
 ## Ce qui ne bouge pas
 
 Quel que soit ce que vous ajoutez, ces garanties tiennent parce qu'elles

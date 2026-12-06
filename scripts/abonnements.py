@@ -10,7 +10,7 @@ ont déjà unifié « NETFLIX.COM 866… » et « Netflix ») et on garde les gr
 dont les dates tombent à intervalles réguliers : chaque mois, chaque
 trimestre ou chaque année. Pour chacun : montant, prochain prélèvement prévu,
 coût annuel, et une hausse de prix si le dernier montant dépasse le
-précédent.
+précédent (un changement de forfait aussi).
 
 Un paiement à montant variable (électricité) est gardé mais marqué
 « variable » ; son coût annuel est une moyenne. Un paiement qui ne revient
@@ -35,7 +35,6 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
-from statistics import median
 from typing import Dict, List, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -47,9 +46,13 @@ PERIODES = (
     ("trimestriel", 3, (85, 97), 20),
     ("annuel", 12, (350, 380), 30),
 )
-ECART_FIXE = Decimal("0.02")      # montants à ±2 % du dernier : « fixe »
-ECART_MAX = Decimal("0.50")       # au-delà de ±50 %, ce n'est plus le même paiement
-HAUSSE_MIN = Decimal("0.01")      # hausse signalée au-delà de 1 %
+# Montants à ±3 % l'un de l'autre : le même prix. La marge absorbe un
+# abonnement facturé en devise, dont le montant en CAD bouge avec le taux.
+ECART_FIXE = Decimal("0.03")
+# Deux paiements du même nom dont les montants diffèrent de plus de 30 % et
+# qui ne se suivent pas sont deux abonnements distincts (ex. un forfait et un
+# supplément facturés à d'autres dates sous le même nom).
+ECART_GROUPE = Decimal("0.30")
 
 
 @dataclass
@@ -59,7 +62,7 @@ class Recurrent:
     periode: str
     paiements: List[tuple]            # (date, montant), du plus ancien au plus récent
     fixe: bool = True
-    hausse: Optional[Decimal] = None  # fraction, p. ex. 0.10 pour +10 %
+    changement: Optional[Decimal] = None  # dernier changement de prix, fraction (+0.10 = +10 %)
     actif: bool = True
     prochain: Optional[date] = None
     notes: List[str] = field(default_factory=list)
@@ -117,36 +120,75 @@ def detecter(txs, devise="CAD", exclus=(), ignorer=(), min_occurrences=3) -> Lis
 
     out = []
     for lignes in groupes.values():
-        lignes.sort(key=lambda x: x[0])
         # Deux paiements le même jour (achat en deux temps) comptent pour un.
         par_jour: Dict[date, list] = {}
-        for d, m, desc, compte in lignes:
+        for d, m, desc, compte in sorted(lignes, key=lambda x: x[0]):
             par_jour.setdefault(d, [d, Decimal(0), desc, compte])[1] += m
         lignes = sorted(par_jour.values(), key=lambda x: x[0])
-        dates = [x[0] for x in lignes]
-        p = _periode(dates)
-        if p is None:
+        r = _serie(lignes, reference, min_occurrences)
+        if r is not None:
+            out.append(r)
             continue
-        nom, mois, marge = p
-        if len(lignes) < (min_occurrences if nom == "mensuel" else 2):
-            continue
-        montants = [x[1] for x in lignes]
-        mediane = Decimal(str(median(montants)))
-        if any(abs(m - mediane) > mediane * ECART_MAX for m in montants):
-            continue
-        dernier = montants[-1]
-        r = Recurrent(description=lignes[-1][2], compte=lignes[-1][3], periode=nom,
-                      paiements=[(x[0], x[1]) for x in lignes])
-        r.fixe = all(abs(m - dernier) <= dernier * ECART_FIXE for m in montants[-3:])
-        if len(montants) >= 2 and montants[-2] > 0:
-            h = (dernier - montants[-2]) / montants[-2]
-            if h > HAUSSE_MIN:
-                r.hausse = h
-        r.prochain = ajouter_mois(dates[-1], mois)
-        r.actif = reference <= r.prochain + timedelta(days=marge)
-        out.append(r)
+        # Irrégulier en bloc : peut-être deux abonnements sous le même nom.
+        for sous in _par_montant(lignes):
+            r = _serie(sous, reference, min_occurrences)
+            if r is not None:
+                out.append(r)
     out.sort(key=lambda r: (not r.actif, -r.cout_annuel, r.description))
     return out
+
+
+def _proches(a: Decimal, b: Decimal, ecart: Decimal) -> bool:
+    return abs(a - b) <= max(a, b) * ecart
+
+
+def _par_montant(lignes) -> List[list]:
+    """Sépare les paiements d'un même nom par montant : chaque groupe réunit
+    des montants à moins de ECART_GROUPE les uns des autres."""
+    groupes: List[list] = []
+    for x in sorted(lignes, key=lambda x: x[1]):
+        if groupes and _proches(groupes[-1][0][1], x[1], ECART_GROUPE):
+            groupes[-1].append(x)
+        else:
+            groupes.append([x])
+    return [sorted(g, key=lambda x: x[0]) for g in groupes if len(g) >= 2]
+
+
+def _serie(lignes, reference, min_occurrences) -> Optional[Recurrent]:
+    """lignes : [date, montant, description, compte] triées par date."""
+    dates = [x[0] for x in lignes]
+    p = _periode(dates)
+    if p is None:
+        return None
+    nom, mois, marge = p
+    if len(lignes) < (min_occurrences if nom == "mensuel" else 2):
+        return None
+    montants = [x[1] for x in lignes]
+    dernier = montants[-1]
+    r = Recurrent(description=lignes[-1][2], compte=lignes[-1][3], periode=nom,
+                  paiements=[(x[0], x[1]) for x in lignes])
+    # Le prix actuel : les derniers paiements proches du dernier montant.
+    n = 0
+    while n < len(montants) and _proches(montants[-1 - n], dernier, ECART_FIXE):
+        n += 1
+    avant = montants[:-n][-3:]
+    if avant:
+        if all(_proches(m, avant[-1], ECART_FIXE) for m in avant):
+            r.changement = (dernier - avant[-1]) / avant[-1]   # un palier : le prix a changé
+        else:
+            r.fixe = False                                     # le montant bouge sans cesse
+    r.prochain = ajouter_mois(dates[-1], mois)
+    r.actif = reference <= r.prochain + timedelta(days=marge)
+    return r
+
+
+def _remarques(r) -> List[str]:
+    rem = []
+    if not r.fixe:
+        rem.append("variable")
+    if r.changement:
+        rem.append("%s %+.0f %%" % ("hausse" if r.changement > 0 else "baisse", r.changement * 100))
+    return rem
 
 
 # ── Tableau de bord ──────────────────────────────────────────────────────────
@@ -167,11 +209,7 @@ def section(d: dict) -> str:
     total = sum((r.cout_annuel for r in actifs), Decimal(0))
     rangs = []
     for r in actifs:
-        rem = []
-        if not r.fixe:
-            rem.append("variable")
-        if r.hausse:
-            rem.append(f"<span class='neg'>hausse +{r.hausse * 100:.0f} %</span>")
+        rem = [f"<span class='neg'>{x}</span>" if x.startswith("hausse") else x for x in _remarques(r)]
         rangs.append(
             f"<tr><td>{html.escape(r.description)}</td><td class='muet'>{r.periode}</td>"
             f"<td class='num'>{'≈ ' if not r.fixe else ''}{_cents(r.dernier)}</td>"
@@ -206,11 +244,7 @@ def main():
     total = Decimal(0)
     print(f"{'description':32} {'période':12} {'montant':>10} {'prochain':10} {'par an':>10}  remarques")
     for r in rs:
-        rem = [] if r.actif else ["ARRÊTÉ ?"]
-        if not r.fixe:
-            rem.append("variable")
-        if r.hausse:
-            rem.append(f"hausse +{r.hausse * 100:.0f} %")
+        rem = ([] if r.actif else ["ARRÊTÉ ?"]) + _remarques(r)
         if r.actif:
             total += r.cout_annuel
         print(f"{r.description[:32]:32} {r.periode:12} {r.dernier:>10.2f} {r.prochain.isoformat():10} "

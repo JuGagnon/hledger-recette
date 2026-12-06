@@ -136,6 +136,13 @@ Optional settings in `config.json`:
 is not a subscription). The reference date is the last transaction in the
 books, never the clock.
 
+What it recognizes: software billed in a foreign currency, whose CAD amount
+moves a little with the exchange rate (neither "variable" nor a false price
+increase); a plan change (the new price becomes the yearly cost); two
+subscriptions billed under the same name on different dates. What it needs:
+three payments for a monthly charge, two for a quarterly or yearly one. A
+yearly insurance premium therefore only shows up after a year of books.
+
 ## What doesn't move
 
 Whatever you add, these guarantees hold because they live outside your
